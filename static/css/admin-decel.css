@@ -1,0 +1,82 @@
+/* Habillage de l'administration aux couleurs de DECEL. Aucune dépendance externe. */
+@font-face { font-family: 'Plus Jakarta Sans'; font-weight: 500; font-display: swap; src: url('../fonts/plus-jakarta-sans-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Plus Jakarta Sans'; font-weight: 700; font-display: swap; src: url('../fonts/plus-jakarta-sans-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Plus Jakarta Sans'; font-weight: 800; font-display: swap; src: url('../fonts/plus-jakarta-sans-latin-800-normal.woff2') format('woff2'); }
+
+/* Design DECEL « Nuit » : fond bleu nuit, cartes pleines, une couleur par type. */
+:root, html[data-theme="light"], html[data-theme="dark"], html:not([data-theme]) {
+  --primary: #1A2670; --secondary: #101845; --accent: #6FA0FF; --primary-fg: #fff;
+  --body-fg: #E8ECFF; --body-bg: #080D28; --body-quiet-color: #A9B4E6; --body-loud-color: #fff;
+  --header-color: #fff; --header-branding-color: #fff; --header-bg: #0D1438; --header-link-color: #C4CDF5;
+  --breadcrumbs-fg: #A9B4E6; --breadcrumbs-link-fg: #fff; --breadcrumbs-bg: #0B1237;
+  --link-fg: #9DBEFF; --link-hover-color: #fff; --link-selected-fg: #fff;
+  --hairline-color: #1B2560; --border-color: #2A3680; --darkened-bg: #0B1237; --selected-bg: #17236F; --selected-row: #17236F;
+  --button-fg: #fff; --button-bg: #3A6FEA; --button-hover-bg: #5B86F0; --default-button-bg: #3A6FEA; --default-button-hover-bg: #5B86F0;
+  --close-button-bg: #3A4799; --close-button-hover-bg: #4A58B0; --delete-button-bg: #C0392B; --delete-button-hover-bg: #A32D21;
+  --object-tools-fg: #fff; --object-tools-bg: #3A4799; --object-tools-hover-bg: #4A58B0;
+  --message-success-bg: #0B3A32; --message-warning-bg: #473512; --message-error-bg: #4A1712;
+  color-scheme: dark;
+}
+html, body { background: #080D28; }
+body, input, select, textarea, button { font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; font-weight: 500; }
+h1, h2, h3, #site-name, .module caption, .button, input[type=submit], .object-tools a { font-weight: 800; }
+#header { padding: 12px 24px; border-bottom: 1px solid #1B2560; }
+#site-name { font-size: 1.25rem; }
+#site-name a, #site-name a:link, #site-name a:visited { color: #fff; }
+#site-name span { font-weight: 500; font-size: .8rem; color: #A9B4E6; margin-left: .35rem; }
+.back-site { color: #C4CDF5; font-weight: 700; margin-right: 1rem; text-decoration: none; }
+.back-site:hover { color: #fff; }
+.module { border-radius: 16px; overflow: hidden; border: 1px solid var(--hairline-color); background: #101845; }
+.module caption, .module h2 { background: #101845; color: #fff; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; border-bottom: 1px solid var(--hairline-color); }
+.module caption a, .module h2 a { color: #9DBEFF; }
+.module td a, .module th a { font-weight: 700; }
+#content-main a { text-decoration: none; }
+#content-main a:hover { text-decoration: underline; }
+.button, input[type=submit], input[type=button], .submit-row input, a.button { border-radius: 12px; padding: 11px 18px; min-height: 44px; box-sizing: border-box; background: var(--default-button-bg); color: #fff; border: 0; cursor: pointer; }
+.button:hover, input[type=submit]:hover, a.button:hover { background: var(--default-button-hover-bg); }
+.object-tools a { border-radius: 99px; padding: 9px 16px; }
+#changelist table, .results { border-radius: 14px; overflow: hidden; }
+#changelist table thead th { background: #0B1237; text-transform: uppercase; font-size: .72rem; letter-spacing: .05em; }
+#changelist table tbody td, #changelist table tbody th { padding-top: 12px; padding-bottom: 12px; }
+#changelist table tbody tr:hover { background: var(--selected-bg); }
+.actions { background: #101845; border-radius: 12px; padding: 10px 14px; }
+input[type=text], input[type=email], input[type=password], input[type=number], input[type=url], input[type=search], textarea, select { border-radius: 10px; border: 1px solid var(--border-color); padding: 10px 12px; background: #101845; color: #E8ECFF; }
+input:focus, textarea:focus, select:focus { outline: 3px solid #6FA0FF; outline-offset: 1px; }
+#changelist-filter { border-radius: 16px; overflow: hidden; border: 1px solid var(--hairline-color); background: #101845; }
+#changelist-filter h2 { background: #101845; color: #fff; }
+#changelist-filter a { font-weight: 700; }
+#changelist-filter li.selected a { color: #fff; }
+.messagelist li { border-radius: 12px; font-weight: 700; }
+#nav-sidebar { border-right: 1px solid var(--hairline-color); background: #0B1237; }
+fieldset.module { background: #101845; }
+.submit-row { background: #101845; border: 1px solid var(--hairline-color); border-radius: 14px; }
+
+/* Accueil : carte « À traiter » + tuiles pleines */
+.hero-todo { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; justify-content: space-between; padding: 24px 28px; margin: 0 0 20px; border-radius: 20px; background: linear-gradient(135deg, #17236F, #2A2085); border: 1px solid #2F3C9A; color: #fff; }
+.hero-todo small { display: block; color: #C4CDF5; font-weight: 600; font-size: .85rem; }
+.hero-todo b { display: block; font-size: 2.4rem; line-height: 1.15; font-weight: 800; margin: 4px 0; }
+.hero-todo p { margin: 0; color: #D6DCFA; font-size: .9rem; }
+.hero-todo a.go { display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border-radius: 12px; background: #fff; color: #12206B !important; font-weight: 800; text-decoration: none !important; }
+.dash { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin: 0 0 24px; }
+.dash-card { --kc: #6FA0FF; display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; border-radius: 16px; background: #101845; border: 1px solid var(--hairline-color); text-decoration: none !important; color: var(--body-fg); }
+.dash-card strong { font-size: 1.5rem; white-space: nowrap; line-height: 1.1; color: var(--kc); }
+.dash-card span { color: var(--body-quiet-color); font-size: .85rem; }
+.dash-card:hover { border-color: var(--kc); }
+.dash-card.is-alert { --kc: #FF7A2F; }
+.dash-card.k-green { --kc: #3DDC97; } .dash-card.k-teal { --kc: #1FC8B4; } .dash-card.k-violet { --kc: #B58BFF; } .dash-card.k-amber { --kc: #FFB020; } .dash-card.k-pink { --kc: #FF6B9D; }
+@media (max-width: 767px) { #header { padding: 10px 14px; } .dash { grid-template-columns: 1fr 1fr; } .hero-todo b { font-size: 1.9rem; } }
+
+/* Aide : à quoi sert chaque rubrique */
+.model-hint { display: block; font-weight: 400; font-size: 12px; line-height: 1.4; color: var(--body-quiet-color, #A9B4E6); margin-top: 2px; max-width: 46ch; }
+.model-help { margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; background: #101845; border: 1px solid #1B2560; color: #C4CDF5; font-size: 13px; line-height: 1.5; }
+.login .submit-row { background: none; border: 0; padding: 8px 0 0; }
+/* Accueil pleine largeur : hero et tuiles en haut, rubriques à gauche, actions récentes à droite */
+.dashboard #content { width: auto; max-width: 1240px; }
+.dashboard .colMS { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 0 24px; align-items: start; }
+.dashboard .colMS > .hero-todo, .dashboard .colMS > .dash { grid-column: 1 / -1; }
+.dashboard #content-main { grid-column: 1; float: none; width: auto; display: block; }
+.dashboard #content-related { grid-column: 2; float: none; margin: 0; width: auto; }
+.dashboard #content-main .module { margin-bottom: 16px; }
+#recent-actions-module { background: #101845; border: 1px solid #1B2560; border-radius: 16px; }
+#recent-actions-module h2 { font-size: .8rem; }
+@media (max-width: 900px) { .dashboard .colMS { grid-template-columns: minmax(0, 1fr); } .dashboard #content-related { grid-column: 1; } }
