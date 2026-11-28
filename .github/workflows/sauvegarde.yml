@@ -1,0 +1,29 @@
+# Sauvegarde automatique de la base, chaque dimanche à 03h00 (UTC), gratuite via GitHub Actions.
+# Réglage : Settings > Secrets and variables > Actions > New secret, nom DATABASE_URL
+# (utilise l'adresse « Session pooler » de Supabase : elle marche en IPv4 sur GitHub).
+# Les sauvegardes sont téléchargeables dans l'onglet Actions (conservées 30 jours).
+# IMPORTANT : le dépôt GitHub doit être PRIVÉ (la sauvegarde contient les données des utilisateurs).
+name: Sauvegarde base de données
+on:
+  schedule:
+    - cron: '0 3 * * 0'
+  workflow_dispatch: {}
+jobs:
+  sauvegarde:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installer le client PostgreSQL 16
+        run: |
+          sudo sh -c 'echo "deb https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list'
+          wget -qO- https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo tee /etc/apt/trusted.gpg.d/pgdg.asc >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-16
+      - name: Sauvegarder
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: ./tools/sauvegarde_db.sh ./sauvegardes
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sauvegarde-decel
+          path: sauvegardes/*.sql.gz
+          retention-days: 30
