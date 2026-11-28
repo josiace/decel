@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}{{ name }} a eu {{ attempt.percent }} % — DECEL{% endblock %}
+{% block extrahead %}
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{ name }} a eu {{ attempt.percent }} % au QCM « {{ exam.title }} »">
+<meta property="og:description" content="{% if delta and delta > 0 %}+{{ delta }} points depuis la dernière fois. {% endif %}Essaie toi aussi sur DECEL : cours, TD et examens corrigés.">
+<meta property="og:image" content="{{ image_url }}">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:url" content="{{ page_url }}">
+<meta name="twitter:card" content="summary_large_image">
+{% endblock %}
+{% block content %}
+<section class="result-top">
+  <div class="ring" style="--p:{{ attempt.percent|default:0 }}" role="img" aria-label="{{ attempt.percent }} pour cent"><span>{{ attempt.percent }} %</span></div>
+  <h1 class="result-title">{{ name }} a eu {{ attempt.percent }} %</h1>
+  <p class="text-muted" style="margin:0 0 10px">au QCM « {{ exam.title }} »</p>
+  {% if delta and delta > 0 %}<div class="pills" style="justify-content:center"><span class="pill is-on">+{{ delta }} points depuis la dernière fois</span></div>{% endif %}
+</section>
+<div class="actions-col mb-3" style="max-width:360px;margin:0 auto">
+  <a class="btn" href="{{ invite_url }}">Essaie toi aussi, c'est gratuit</a>
+</div>
+{% endblock %}

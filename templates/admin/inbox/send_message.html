@@ -1,0 +1,15 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<p><b>{{ count }}</b> destinataire{{ count|pluralize }}{% if too_many %} — maximum {{ 500 }} par envoi : les {{ 500 }} premiers seulement recevront le message{% endif %}.</p>
+<p>{% for u in users %}{{ u.email }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if count > 50 %} …{% endif %}</p>
+<form method="post">{% csrf_token %}
+  {% for pk in ids %}<input type="hidden" name="_selected_action" value="{{ pk }}">{% endfor %}
+  <input type="hidden" name="action" value="{{ action }}">
+  <input type="hidden" name="apply" value="1">
+  <p><label for="subject"><b>Sujet</b></label><br><input type="text" id="subject" name="subject" maxlength="120" style="width:100%" value="{{ subject }}"></p>
+  <p><label for="body"><b>Message</b></label><br><textarea id="body" name="body" rows="7" maxlength="2000" style="width:100%">{{ body }}</textarea></p>
+  <p class="help">Chaque personne reçoit une conversation privée et peut te répondre.</p>
+  <input type="submit" class="default" value="Envoyer à {{ count }} personne{{ count|pluralize }}">
+  <a href="javascript:history.back()" class="button cancel-link">Annuler</a>
+</form>
+{% endblock %}

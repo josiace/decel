@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{{ seo_title }}{% endblock %}
+{% block content %}
+<header class="page-header"><h1>Comment ça marche</h1><p class="text-muted">En quatre étapes, du choix de ta faculté à la révision hors ligne.</p></header>
+<ol class="stack" style="padding-left:1.25rem">
+    <li><strong>Choisis ta faculté, ta classe et ta matière.</strong> Dans <a href="{% url 'content:list' %}">Apprendre</a>, tout est classé comme ton programme : faculté, classe, matière, puis chapitres.</li>
+    <li><strong>Lis le cours, le résumé et fais le TD.</strong> Chaque leçon regroupe son cours, son résumé pour les révisions rapides, ses TD et leurs corrigés.</li>
+    <li><strong>Entraîne-toi avec les examens QCM.</strong> Chaque <a href="{% url 'exams:list' %}">examen</a> est corrigé avec des explications, et tes erreurs sont regroupées pour que tu les retravailles.</li>
+    <li><strong>Débloque avec des DC et révise hors ligne.</strong> Recharge par Orange Money, Moov ou Wave, utilise un code promo, et installe DECEL sur ton téléphone pour lire tes PDF sans réseau.</li>
+</ol>
+<section class="mb-3">
+    <h2 class="section-title mb-2">Questions fréquentes</h2>
+    <div class="stack">{% for q, a in faq %}<details class="tile"><summary><strong>{{ q }}</strong></summary><p style="margin:.5rem 0 0">{{ a }}</p></details>{% endfor %}</div>
+</section>
+<p><a class="btn" href="{% url 'accounts:register' %}">Créer mon compte gratuit</a></p>
+{% endblock %}

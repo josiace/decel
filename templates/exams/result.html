@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Résultat — {{ exam.title }}{% endblock %}
+{% block content %}
+<nav class="breadcrumb" aria-label="Fil d'Ariane"><span class="breadcrumb-item"><a href="{% url 'exams:list' %}">Examens</a></span><span class="breadcrumb-item"><a href="{{ exam.get_absolute_url }}">{{ exam.title }}</a></span><span class="breadcrumb-item active">Résultat</span></nav>
+<section class="result-top">
+  <div class="ring" style="--p:{{ attempt.percent|default:0 }}" role="img" aria-label="{{ attempt.percent }} pour cent"><span>{{ attempt.percent }} %</span></div>
+  <h1 class="result-title">{% if attempt.passed %}Réussi, bravo !{% elif attempt.percent >= 50 %}Bien joué !{% else %}On réessaie ?{% endif %}</h1>
+  <p class="text-muted" style="margin:0 0 10px">{{ score }} / {{ maximum }} points · {{ attempt.submitted_at|date:"d/m/Y H:i" }}</p>
+  <div class="pills" style="justify-content:center"><span class="pill">Seuil de réussite : {{ exam.passing_percent }} %</span>{% if attempt.passed %}<span class="pill is-on">Réussi</span>{% endif %}</div>
+</section>
+{% if progress %}
+<div class="progress-card {% if progress.delta > 0 %}up{% elif progress.delta < 0 %}down{% endif %} mb-3">
+  <small>Ta progression</small>
+  {% if progress.delta > 0 %}<b>{{ progress.prev }} % → {{ attempt.percent }} % <span>+{{ progress.delta }} points</span></b><p>Tu progresses. Continue comme ça !</p>
+  {% elif progress.delta == 0 %}<b>{{ attempt.percent }} % <span>comme la dernière fois</span></b><p>Relis le cours puis réessaie pour faire monter ta note.</p>
+  {% else %}<b>{{ progress.prev }} % → {{ attempt.percent }} %</b><p>Un peu en dessous de la dernière fois. Relis le cours et réessaie.</p>{% endif %}
+</div>
+{% else %}
+<div class="progress-card mb-3"><small>Premier passage</small><b>{{ attempt.percent }} %</b><p>Refais cet examen dans quelques jours : tu verras ta progression.</p></div>
+{% endif %}
+<div class="actions-col mb-3" id="share-box">
+  <a class="btn btn-secondary" href="https://wa.me/?text={{ share_text|urlencode }}" target="_blank" rel="noopener noreferrer"><i class="fab fa-whatsapp" aria-hidden="true"></i> Partager mon résultat</a>
+</div>
+{% if exam.linked_course %}<a class="tile tile-link mb-3" href="{{ exam.linked_course.get_absolute_url }}"><span class="tile-icon k-course"><i class="fas fa-book-open" aria-hidden="true"></i></span><span class="grow"><strong>Revoir le cours</strong><br><span class="small text-muted">{{ exam.linked_course.title }}</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>{% endif %}
+<div class="actions-col mb-3"><a class="btn" href="{{ exam.get_absolute_url }}">Refaire l'examen</a><a class="btn btn-secondary" href="{% url 'exams:errors' %}">Mes erreurs</a></div>
+<h2 class="section-title mb-2">Corrigé</h2>
+{% for r in rows %}
+<article class="card mb-3"><div class="card-body">
+<p style="display:flex;gap:10px;align-items:flex-start;margin-bottom:10px"><span class="verdict {{ r.status }}">{% if r.status == 'full' %}JUSTE{% elif r.status == 'partial' %}PARTIEL{% else %}FAUX{% endif %}</span><span style="font-weight:700">{{ r.q.text|linebreaksbr }}</span></p>
+<p class="small text-muted" style="margin:0 0 8px">Question {{ forloop.counter }} · {{ r.score }} / {{ r.q.points }} pt</p>
+{% if r.q.image %}<img class="qimg" data-zoom src="{% url 'exams:image' r.q.pk %}" alt="Illustration de la question {{ forloop.counter }}" loading="lazy">{% endif %}
+<div class="mt-2">{% for ch in r.choices %}
+<div class="opt {% if ch.correct %}good{% elif ch.selected %}wrong{% endif %}"><b aria-hidden="true">{% if ch.correct %}✓{% elif ch.selected %}✗{% else %}•{% endif %}</b><span>{{ ch.c.text }}</span>{% if ch.selected %}<span class="small" style="margin-left:auto;opacity:.8">ta réponse</span>{% elif ch.correct %}<span class="small" style="margin-left:auto;opacity:.8">à cocher</span>{% endif %}</div>
+{% endfor %}</div>
+{% if r.q.explanation %}<div class="alert alert-info"><div><strong>Explication.</strong> {{ r.q.explanation|linebreaksbr }}</div></div>{% endif %}
+</div></article>
+{% endfor %}
+{% endblock %}

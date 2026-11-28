@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}{% if is_new %}Nouvel examen{% else %}Modifier l'examen{% endif %} — DECEL{% endblock %}
+{% block content %}
+<nav class="breadcrumb" aria-label="Fil d'Ariane"><span class="breadcrumb-item"><a href="{% url 'exams:mine' %}">Mes examens</a></span><span class="breadcrumb-item active">{% if is_new %}Nouveau{% else %}{{ exam.title }}{% endif %}</span></nav>
+{% if not is_new %}
+<div class="alert {% if exam.status == 'published' %}alert-success{% else %}alert-warning{% endif %}" style="justify-content:space-between;gap:.75rem;flex-wrap:wrap">
+<span><strong>{{ exam.get_status_display }}</strong>{% if attempts %} · {{ attempts }} tentative{{ attempts|pluralize }}{% endif %}</span>
+<span style="display:flex;gap:.5rem;flex-wrap:wrap">
+{% if exam.status == 'draft' or exam.status == 'archived' %}<form method="post" action="{% url 'exams:action' exam.pk %}" style="margin:0">{% csrf_token %}<input type="hidden" name="action" value="publish"><button class="btn btn-sm" type="submit">Publier</button></form>{% elif exam.status == 'pending' %}<form method="post" action="{% url 'exams:action' exam.pk %}" style="margin:0">{% csrf_token %}<input type="hidden" name="action" value="withdraw"><button class="btn btn-sm btn-secondary" type="submit">Retirer de la file</button></form>{% else %}<form method="post" action="{% url 'exams:action' exam.pk %}" style="margin:0">{% csrf_token %}<input type="hidden" name="action" value="archive"><button class="btn btn-sm btn-secondary" type="submit">Retirer du catalogue</button></form>{% endif %}
+<a class="btn btn-sm btn-secondary" href="{{ exam.get_absolute_url }}">Voir</a></span></div>
+{% if exam.review_note and exam.status == 'draft' %}<div class="alert alert-warning"><div><strong>Message de l'équipe :</strong> {{ exam.review_note }}</div></div>{% endif %}
+{% if problems and exam.status != 'published' %}<div class="alert alert-warning"><div><strong>Avant de publier :</strong><ul style="margin:.25rem 0 0 1rem">{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul></div></div>{% endif %}
+{% endif %}
+<form method="post" class="card mb-3" novalidate><div class="card-body">{% csrf_token %}
+{% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+{% for field in form %}<div class="form-group"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.name == 'chapter_name' %}<datalist id="chapters" data-chapters-url="{% url 'content:chapters_json' %}">{% for c in chapter_options %}<option value="{{ c }}">{% endfor %}</datalist>{% endif %}{% if field.help_text %}<small class="text-muted">{{ field.help_text }}</small>{% endif %}{% for e in field.errors %}<div class="text-danger">{{ e }}</div>{% endfor %}</div>{% endfor %}
+<button class="btn btn-lg w-100" type="submit">Enregistrer</button></div></form>
+{% if not is_new %}
+<h2 class="section-title mb-2">Questions ({{ questions|length }})</h2>
+<div class="list mb-3">{% for q in questions %}<a href="{% url 'exams:question_edit' exam.pk q.pk %}"><span class="grow">{{ forloop.counter }}. {{ q.text|truncatechars:70 }}<span class="meta">{{ q.points }} pt · {{ q.choices.all|length }} propositions{% if q.image %} · photo{% endif %}{% if q.grading_mode != 'inherit' %} · {{ q.get_grading_mode_display }}{% endif %}</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>{% empty %}<span class="empty">Aucune question.</span>{% endfor %}</div>
+<a class="btn w-100 mb-2" href="{% url 'exams:question_new' exam.pk %}">Ajouter une question</a>
+{% if exam.status != 'published' %}<a class="btn btn-secondary w-100 mb-3" href="{% url 'exams:import_csv' exam.pk %}">Importer des questions (CSV)</a>{% endif %}
+{% if attempts %}<form method="post" action="{% url 'exams:action' exam.pk %}" class="mb-3">{% csrf_token %}<input type="hidden" name="action" value="regrade"><button class="btn btn-secondary w-100" type="submit">Recalculer les notes après une correction</button><small class="text-muted">À utiliser si tu as corrigé une bonne réponse erronée : les tentatives déjà remises sont recalculées.</small></form>{% endif %}
+{% if not attempts and exam.status != 'published' %}<form method="post" action="{% url 'exams:action' exam.pk %}" onsubmit="return confirm('Supprimer définitivement ?')">{% csrf_token %}<input type="hidden" name="action" value="delete"><button class="btn btn-secondary w-100" type="submit">Supprimer ce brouillon</button></form>{% endif %}
+{% endif %}
+{% endblock %}

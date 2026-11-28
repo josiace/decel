@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}Statistiques — DECEL{% endblock %}
+{% block content %}
+<header class="page-header"><h1>Statistiques contributeur</h1></header>
+{% include 'insights/_contrib.html' %}
+{% if not subscriber %}
+<section class="card mb-3"><div class="card-body"><h2 class="section-title"><i class="fas fa-lock" aria-hidden="true"></i> Détail par examen et contenu</h2>
+<p>Les questions les plus ratées, les taux de réussite et le détail des ventes sont réservés aux abonnés.</p>
+<a class="btn btn-primary" href="{% url 'billing:home' %}">Découvrir l'abonnement</a></div></section>
+{% endif %}
+{% endblock %}

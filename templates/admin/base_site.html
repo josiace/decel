@@ -1,0 +1,6 @@
+{% extends "admin/base.html" %}
+{% load static %}
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | Administration DECEL{% endblock %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/admin-decel.css' %}">{% endblock %}
+{% block branding %}<h1 id="site-name"><a href="{% url 'admin:index' %}">DECEL <span>administration</span></a></h1>{% endblock %}
+{% block nav-global %}<a class="back-site" href="{% url 'accounts:accueil' %}">← Retour au site</a>{% endblock %}

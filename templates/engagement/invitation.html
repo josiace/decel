@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}{{ inviter.first_name }} t'invite sur DECEL{% endblock %}
+{% block extrahead %}
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{ inviter.first_name }} t'invite sur DECEL">
+<meta property="og:description" content="Cours, TD et examens corrigés de ta faculté. {{ reward }} DC offerts après ton premier examen.">
+<meta property="og:url" content="{{ page_url }}">
+<meta name="description" content="Cours, TD et examens corrigés de ta faculté. {{ reward }} DC offerts après ton premier examen.">
+{% endblock %}
+{% block content %}
+<section class="welcome" style="text-align:center">
+  <div class="logo-mark" aria-hidden="true">D</div>
+  <h1>{{ inviter.first_name }} t'invite sur DECEL</h1>
+  <p class="text-muted">Tes cours, tes TD, tes examens corrigés. Dans ta poche.<br>Crée ton compte gratuit et gagne <b>{{ reward }} DC</b> dès ton premier examen.</p>
+  <div class="actions-col" style="max-width:360px;margin:16px auto 0">
+    <a class="btn" href="{% url 'accounts:register' %}?ref={{ inviter.referral_code }}">Créer mon compte gratuit</a>
+    <a class="btn btn-secondary" href="{% url 'accounts:login' %}">J'ai déjà un compte</a>
+  </div>
+</section>
+{% endblock %}

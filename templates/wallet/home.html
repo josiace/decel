@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}Mon portefeuille — DECEL{% endblock %}
+{% block content %}
+<section class="hero-card mb-3">
+    <p class="eyebrow">Mon solde</p>
+    <h1>{{ balance }} DC</h1>
+    <p>Les DC servent à débloquer des contenus payants.</p>
+    <p><a class="btn btn-sm" href="{% url 'billing:home' %}">Recharger ou s'abonner</a></p>
+</section>
+<div class="list mb-3">
+  <a href="{% url 'engagement:invite' %}"><span class="tile-icon k-correction"><i class="fas fa-user-plus" aria-hidden="true"></i></span><span class="grow">Gagner des DC<span class="meta">Invite des amis : +50 DC chacun</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>
+  <a href="{% url 'accounts:profile' %}#promo-code"><span class="tile-icon k-td"><i class="fas fa-gift" aria-hidden="true"></i></span><span class="grow">J'ai un code promo<span class="meta">DC ou jours d'abonnement offerts</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>
+</div>
+
+<h2 class="section-title mb-2">Historique</h2>
+{% if page.object_list %}
+<div class="list mb-3">
+    {% for tx in page.object_list %}
+    <div class="list-row">
+        <span class="tile-icon {% if tx.amount < 0 %}k-exam{% else %}k-correction{% endif %}"><i class="fas {% if tx.amount < 0 %}fa-coins{% else %}fa-plus{% endif %}" aria-hidden="true"></i></span>
+        <span class="grow">{{ tx.get_kind_display }}<span class="meta">{{ tx.created_at|date:"j F Y, H:i" }}{% if tx.description %} · {{ tx.description }}{% endif %}</span></span>
+        <strong class="{% if tx.amount < 0 %}neg{% else %}pos{% endif %}">{{ tx.amount|stringformat:"+d" }} DC</strong>
+    </div>
+    {% endfor %}
+</div>
+{% if page.has_other_pages %}
+<div class="actions-col">
+    {% if page.has_next %}<a class="btn btn-secondary" href="?page={{ page.next_page_number }}">Voir plus ancien</a>{% endif %}
+    {% if page.has_previous %}<a class="btn btn-secondary" href="?page={{ page.previous_page_number }}">Plus récent</a>{% endif %}
+</div>
+{% endif %}
+{% else %}
+<div class="empty">Aucun mouvement pour le moment.</div>
+{% endif %}
+{% endblock %}

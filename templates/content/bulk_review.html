@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Rattacher les PDF — DECEL{% endblock %}
+{% block content %}
+<header class="page-header"><h1>Rattacher les fichiers</h1><p class="text-muted">{{ matched_n }} fichier{{ matched_n|pluralize }} reconnu{{ matched_n|pluralize }} sur {{ rows|length }}. Vérifie, change si besoin, puis confirme. Rien n'est rattaché avant.</p></header>
+<form method="post" class="mb-3">{% csrf_token %}
+{% for r in rows %}
+<div class="card mb-2"><div class="card-body">
+  <p style="margin:0 0 .4rem"><strong><i class="fas fa-file-pdf" aria-hidden="true"></i> {{ r.p.name }}</strong> {% if r.match %}<span class="badge">Reconnu</span>{% else %}<span class="badge">Non reconnu</span>{% endif %}</p>
+  <label class="sr-only" for="a-{{ r.p.pk }}">Contenu pour {{ r.p.name }}</label>
+  <select class="select" id="a-{{ r.p.pk }}" name="assign_{{ r.p.pk }}">
+    <option value="">— Ne pas rattacher —</option>
+    {% for c in candidates %}<option value="{{ c.pk }}" {% if r.match and r.match.pk == c.pk %}selected{% endif %}>{{ c.get_kind_display }} · {{ c.title }} ({{ c.place }})</option>{% endfor %}
+  </select>
+</div></div>
+{% endfor %}
+<button class="btn btn-lg w-100" type="submit">Confirmer le rattachement</button>
+</form>
+<form method="post" action="{% url 'content:bulk_cancel' batch %}">{% csrf_token %}<button class="btn btn-secondary" type="submit">Annuler ce dépôt</button></form>
+{% endblock %}

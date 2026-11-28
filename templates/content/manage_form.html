@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block title %}{% if is_new %}Nouveau{% else %}Modifier{% endif %} — DECEL{% endblock %}
+{% block content %}
+<nav class="breadcrumb" aria-label="Fil d'Ariane">
+    <span class="breadcrumb-item"><a href="{% url 'content:mine' %}">Mes contenus</a></span>
+    <span class="breadcrumb-item active">{% if is_new %}Nouveau : {{ kind_label }}{% else %}{{ kind_label }}{% endif %}</span>
+</nav>
+<header class="page-header"><h1 style="font-size:1.375rem">{% if is_new %}Nouveau : {{ kind_label }}{% else %}{{ content.title }}{% endif %}</h1></header>
+
+{% if not is_new %}
+<div class="alert {% if content.status == 'published' %}alert-success{% else %}alert-warning{% endif %}" style="justify-content:space-between;gap:.75rem;flex-wrap:wrap">
+    <span><strong>{{ content.get_status_display }}</strong>{% if sales %} · {{ sales }} vente{{ sales|pluralize }}{% endif %}</span>
+    <span style="display:flex;gap:.5rem;flex-wrap:wrap">
+    {% if content.status == 'draft' or content.status == 'archived' %}<form method="post" action="{% url 'content:action' content.pk %}" style="margin:0">{% csrf_token %}<input type="hidden" name="action" value="publish"><button class="btn btn-sm" type="submit">Publier</button></form>{% endif %}
+    {% if content.status == 'pending' %}<form method="post" action="{% url 'content:action' content.pk %}" style="margin:0">{% csrf_token %}<input type="hidden" name="action" value="withdraw"><button class="btn btn-sm btn-secondary" type="submit">Retirer de la file</button></form>{% endif %}
+    {% if content.status == 'published' %}<form method="post" action="{% url 'content:action' content.pk %}" style="margin:0">{% csrf_token %}<input type="hidden" name="action" value="archive"><button class="btn btn-sm btn-secondary" type="submit">Retirer du catalogue</button></form>{% endif %}
+    <a class="btn btn-sm btn-secondary" href="{{ content.get_absolute_url }}">Voir</a>
+    </span>
+</div>
+{% if content.review_note and content.status == 'draft' %}<div class="alert alert-warning"><div><strong>Message de l'équipe :</strong> {{ content.review_note }}</div></div>{% endif %}
+{% endif %}
+
+<form method="post" enctype="multipart/form-data" class="card" novalidate>
+    <div class="card-body">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+        {% for field in form %}
+        <div class="form-group">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.name == 'chapter_name' %}<datalist id="chapters" data-chapters-url="{% url 'content:chapters_json' %}">{% for c in chapter_options %}<option value="{{ c }}">{% endfor %}</datalist>{% endif %}
+            {% if field.name == 'file' and content.file %}<small class="text-muted">Fichier actuel envoyé. Choisis-en un autre pour le remplacer.</small>{% endif %}
+            {% if field.name == 'subject' %}<a class="text-muted" style="font-size:.8125rem" href="{% url 'catalog:catalogue' %}?open=subject&next={{ request.get_full_path|urlencode }}">+ Ajouter une matière</a>{% endif %}
+            {% if field.name == 'country' %}<a class="text-muted" style="font-size:.8125rem" href="{% url 'catalog:catalogue' %}?open=country&next={{ request.get_full_path|urlencode }}">+ Ajouter un pays</a>{% endif %}
+            {% if field.name == 'grade_level' %}<a class="text-muted" style="font-size:.8125rem" href="{% url 'catalog:catalogue' %}?open=grade&next={{ request.get_full_path|urlencode }}">+ Ajouter une classe</a> <span class="text-muted" style="font-size:.8125rem">·</span> <a class="text-muted" style="font-size:.8125rem" href="{% url 'catalog:catalogue' %}?open=track&next={{ request.get_full_path|urlencode }}">+ Ajouter une faculté</a>{% endif %}
+            {% if field.help_text %}<small class="text-muted">{{ field.help_text }}</small>{% endif %}
+            {% for e in field.errors %}<div class="text-danger">{{ e }}</div>{% endfor %}
+        </div>
+        {% endfor %}
+        <button class="btn btn-lg w-100" type="submit">Enregistrer</button>
+    </div>
+</form>
+
+{% if not is_new and not sales and content.status != 'published' %}
+<form method="post" action="{% url 'content:action' content.pk %}" class="mt-3" onsubmit="return confirm('Supprimer définitivement ?')">{% csrf_token %}<input type="hidden" name="action" value="delete"><button class="btn btn-secondary w-100" type="submit">Supprimer ce brouillon</button></form>
+{% endif %}
+{% endblock %}

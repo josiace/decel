@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Examens — DECEL{% endblock %}
+{% block content %}
+<header class="page-header"><h1>S'entraîner</h1><p class="text-muted">Examens QCM : entraîne-toi, puis relis la correction expliquée.</p></header>
+<div class="actions-col mb-3">{% if user.is_authenticated %}<a class="btn btn-secondary" href="{% url 'exams:errors' %}">Mes erreurs</a>{% endif %}<a class="btn btn-secondary" href="{% url 'content:list' %}">Cours et TD</a></div>
+<form method="get" class="card mb-3" role="search"><div class="card-body">
+    <div class="form-group"><label for="q">Rechercher</label><input class="input" type="search" id="q" name="q" value="{{ q }}" maxlength="100"></div>
+    <div class="form-group"><label for="matiere">Matière</label><select class="select" id="matiere" name="matiere"><option value="">Toutes</option>{% for s in subjects %}<option value="{{ s.id }}" {% if matiere == s.id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></div>
+    <button class="btn" type="submit">Appliquer</button>
+</div></form>
+{% if page.object_list %}
+<div class="list mb-3">{% for e in page.object_list %}
+<a class="k-exam" href="{{ e.get_absolute_url }}"><span class="badge" style="background:var(--kc);color:var(--surface)">QCM</span><span class="grow">{{ e.title }}<span class="meta">{{ e.subject.name }}{% if e.grade_level %} · {{ e.grade_level.name }}{% endif %}{% if e.duration_minutes %} · {{ e.duration_minutes }} min{% endif %}</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>
+{% endfor %}</div>
+{% if page.has_next %}<a class="btn btn-secondary" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page.next_page_number }}">Voir la suite</a>{% endif %}
+{% else %}<div class="empty">Aucun examen pour le moment.</div>{% endif %}
+{% endblock %}

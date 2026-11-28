@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Mes erreurs — DECEL{% endblock %}
+{% block content %}
+<header class="page-header"><h1>Mes erreurs</h1><p class="text-muted">Les questions que tu n'as pas réussies, avec la correction. Une question réussie plus tard disparaît d'ici.</p></header>
+{% for r in page.object_list %}
+<article class="card mb-3"><div class="card-body">
+<p class="eyebrow">{{ r.q.exam.title }}</p>
+<p style="font-weight:600">{{ r.q.text|linebreaksbr }}</p>
+{% if r.q.image %}<img class="qimg" data-zoom src="{% url 'exams:image' r.q.pk %}" alt="Illustration" loading="lazy">{% endif %}
+<ul class="stack" style="list-style:none;padding:0">{% for ch in r.choices %}<li class="tile">{% if ch.correct %}<strong>✓</strong>{% elif ch.selected %}✗{% else %}•{% endif %} {{ ch.c.text }}{% if ch.selected %} <span class="badge">ta réponse</span>{% endif %}</li>{% endfor %}</ul>
+{% if r.q.explanation %}<div class="alert alert-info"><div><strong>Explication.</strong> {{ r.q.explanation|linebreaksbr }}</div></div>{% endif %}
+<a class="text-muted" href="{{ r.q.exam.get_absolute_url }}">Refaire l'examen</a>
+</div></article>
+{% empty %}<div class="empty">Aucune erreur à revoir. Bravo !</div>{% endfor %}
+{% if page.has_next %}<a class="btn btn-secondary" href="?page={{ page.next_page_number }}">Voir la suite</a>{% endif %}
+{% endblock %}

@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{{ seo_title }}{% endblock %}
+{% block main_class %} home-wide{% endblock %}
+{% block content %}
+<section class="hero hero-split">
+    {% if hero_photo %}<div class="hero-media"><img src="{{ hero_photo }}" alt="{{ HOME_ALTS.hero|default:'Étudiants assis sur un banc, mains levées, souriants' }}" width="720" height="479" fetchpriority="high"></div>{% endif %}
+    <div class="hero-body">
+        <h1 class="hero-title">Tes cours, tes TD, tes examens corrigés. Dans ta poche.</h1>
+        <p class="hero-subtitle">Cours, résumés, TD et QCM classés par faculté, classe et matière, pour réviser sur téléphone, même sans connexion.</p>
+        <form class="hero-search" action="{% url 'content:list' %}" method="get" role="search">
+            <label class="sr-only" for="home-q">Rechercher un cours, un TD ou un examen</label>
+            <input id="home-q" type="search" name="q" placeholder="Cherche une leçon…" autocomplete="off">
+            <button class="btn" type="submit">Chercher</button>
+        </form>
+        <div class="hero-actions">
+            <a href="{% url 'accounts:register' %}" class="btn btn-lg">Créer mon compte gratuit</a>
+            <a href="{% url 'accounts:login' %}" class="btn btn-outline-light btn-lg">J'ai déjà un compte</a>
+        </div>
+        <ul class="hero-points">
+            <li><i class="fas fa-check" aria-hidden="true"></i>Gratuit pour commencer</li>
+            <li><i class="fas fa-check" aria-hidden="true"></i>Fonctionne hors ligne</li>
+            <li><i class="fas fa-check" aria-hidden="true"></i>Orange Money, Moov, Wave</li>
+        </ul>
+    </div>
+</section>
+
+<section class="photo-cards" aria-label="Comment réviser avec DECEL">
+    <a class="photo-card" href="{% url 'exams:list' %}" style="--pos:50% 40%">
+        <img src="{{ HOME_IMAGES.group }}" alt="Groupe d'étudiants qui révisent ensemble sur l'herbe du campus" width="720" height="479" loading="lazy" decoding="async">
+        <div class="cap"><h3>Apprends en groupe</h3><p>Passez le même examen et comparez vos scores au classement.</p></div>
+    </a>
+    <a class="photo-card" href="{% url 'content:list' %}?tout=1" style="--pos:60% 40%">
+        <img src="{{ HOME_IMAGES.revise }}" alt="Étudiant qui prend des notes dans son cahier" width="600" height="400" loading="lazy" decoding="async">
+        <div class="cap"><h3>Révise sans tout relire</h3><p>Un résumé par leçon : l'essentiel avant l'examen.</p></div>
+    </a>
+    <a class="photo-card" href="{% if tracks %}{{ tracks.0.get_absolute_url }}{% else %}{% url 'content:list' %}{% endif %}" style="--pos:70% 30%">
+        <img src="{{ HOME_IMAGES.program }}" alt="Étudiante souriante tenant son cahier à la bibliothèque" width="600" height="400" loading="lazy" decoding="async">
+        <div class="cap"><h3>Trouve ton programme</h3><p>Faculté, classe, matière : classé comme à la fac.</p></div>
+    </a>
+</section>
+
+{% if stats %}
+<section class="stat-strip mb-3" aria-label="DECEL en chiffres">
+    <div><b>{{ stats.contents }}</b><span>cours, TD et résumés</span></div>
+    <div><b>{{ stats.exams }}</b><span>examens QCM</span></div>
+    <div><b>{{ stats.subjects }}</b><span>matières</span></div>
+</section>
+{% endif %}
+
+{% if tracks %}
+<section class="mb-4">
+    <h2 class="section-title mb-2">Choisis ta faculté</h2>
+    <div class="stack">
+        {% for t in tracks %}<a class="tile" href="{{ t.get_absolute_url }}"><div class="tile-row"><span class="tile-icon k-course"><i class="fas fa-graduation-cap" aria-hidden="true"></i></span><div class="grow"><h3>{{ t.name }}</h3><p>Années, matières, cours et examens</p></div><i class="fas fa-chevron-right chev" aria-hidden="true"></i></div></a>{% endfor %}
+    </div>
+    <p class="mt-2"><a href="{% url 'content:list' %}">Voir tous les niveaux</a></p>
+</section>
+{% endif %}
+
+{% if latest_contents %}
+<section class="mb-4">
+    <h2 class="section-title mb-2">Derniers contenus</h2>
+    <div class="stack">{% for c in latest_contents %}{% include 'content/_card.html' %}{% endfor %}</div>
+    <p class="mt-2"><a href="{% url 'content:list' %}?tout=1">Voir tous les contenus</a></p>
+</section>
+{% endif %}
+
+{% if latest_exams %}
+<section class="mb-4">
+    <h2 class="section-title mb-2">S'entraîner avec des examens</h2>
+    <div class="list">{% for e in latest_exams %}<a href="{{ e.get_absolute_url }}"><span class="grow">{{ e.title }}<span class="meta">{{ e.subject.name }}, QCM corrigé</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>{% endfor %}</div>
+    <p class="mt-2"><a href="{% url 'exams:list' %}">Voir tous les examens</a> · <a href="{% url 'content:papers' %}">Anciens sujets, gratuits</a> · <a href="{% url 'content:list' %}?type=video">Vidéos</a></p>
+</section>
+{% endif %}
+
+<section class="mb-4">
+    <h2 class="section-title mb-2">Comment ça marche</h2>
+    <div class="stack">
+        <div class="tile"><h3>1. Choisis ta faculté et ta matière</h3><p>Tout est classé comme ton programme : faculté, classe, matière, puis chapitres.</p></div>
+        <div class="tile"><h3>2. Lis, résume, fais le TD</h3><p>Chaque leçon réunit le cours, le résumé pour réviser vite, les TD et leurs corrigés.</p></div>
+        <div class="tile"><h3>3. Passe des examens QCM</h3><p>Chaque réponse est expliquée, et tes erreurs sont regroupées pour les retravailler.</p></div>
+        <div class="tile"><h3>4. Débloque avec des DC, révise hors ligne</h3><p>Une partie est gratuite. Le reste se débloque avec des DC (DECEL Coins), rechargés par Orange Money, Moov ou Wave, ou avec un code promo.</p></div>
+    </div>
+</section>
+
+<section class="mb-4">
+    <div class="tile">
+        <h2 class="section-title">Partage tes cours, gagne des DC</h2>
+        <p>Enseignants et étudiants : publie tes cours, résumés, TD et examens. Chaque déblocage te rapporte des DC, et tu vois ce que les élèves lisent vraiment.</p>
+        <a class="btn btn-secondary" href="{% url 'accounts:register' %}">Devenir contributeur</a>
+    </div>
+</section>
+
+<section class="mb-4">
+    <h2 class="section-title mb-2">Questions fréquentes</h2>
+    <div class="stack">
+    {% for q, a in faq %}<details class="tile"><summary><strong>{{ q }}</strong></summary><p style="margin:.5rem 0 0">{{ a }}</p></details>{% endfor %}
+    </div>
+    <p class="mt-2"><a href="{% url 'core:how_it_works' %}">Voir comment ça marche en détail</a></p>
+</section>
+
+<section class="cta-band">
+    <img src="{{ HOME_IMAGES.cta }}" alt="" width="720" height="479" loading="lazy" decoding="async">
+    <div>
+        <h2>Prêt à réviser ?</h2>
+        <p>L'inscription est gratuite, sans carte bancaire.</p>
+        <a href="{% url 'accounts:register' %}" class="btn btn-lg">Créer mon compte gratuit</a>
+    </div>
+</section>
+{% endblock %}

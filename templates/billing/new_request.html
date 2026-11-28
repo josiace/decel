@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Payer — DECEL{% endblock %}
+{% block content %}
+<nav class="breadcrumb" aria-label="Fil d'Ariane"><span class="breadcrumb-item"><a href="{% url 'billing:home' %}">Recharger</a></span><span class="breadcrumb-item active">Payer</span></nav>
+<header class="page-header"><h1 style="font-size:1.5rem">{% if kind == 'recharge' %}{{ item.dc }} DC{% else %}{{ item.name }}{% endif %}</h1><p class="text-muted" style="margin:0"><strong>{{ item.price_fcfa }} FCFA</strong>{% if kind != 'recharge' %} pour {{ item.days }} jours{% endif %}</p></header>
+<section class="card mb-3"><div class="card-body">
+<h2 class="section-title mb-2">1. Envoie {{ item.price_fcfa }} FCFA</h2>
+{% if cfg.numbers %}<div class="list mb-2">{% for label, number in cfg.numbers %}<span class="list-row"><span class="grow">{{ label }}<span class="meta">{{ number }}{% if cfg.account_name %} · {{ cfg.account_name }}{% endif %}</span></span></span>{% endfor %}</div>
+{% else %}<div class="alert alert-warning"><div>Aucun numéro de paiement n'est encore configuré. Contacte-nous.</div></div>{% endif %}
+{% if cfg.instructions %}<p class="small text-muted">{{ cfg.instructions|linebreaksbr }}</p>{% endif %}
+</div></section>
+<form method="post" class="card"><div class="card-body">{% csrf_token %}
+<h2 class="section-title mb-2">2. Recopie la référence du SMS</h2>
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+<div class="form-group"><label for="method">Tu as payé avec</label><select class="select" id="method" name="method" required>{% for value, label in methods %}<option value="{{ value }}" {% if posted.method == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+<div class="form-group"><label for="reference">Référence de la transaction</label><input class="input" type="text" id="reference" name="reference" value="{{ posted.reference }}" maxlength="40" required autocomplete="off" placeholder="Ex : CI240612.1234.A56789"><small class="text-muted">Elle se trouve dans le SMS de confirmation.</small></div>
+<button class="btn btn-lg w-100" type="submit" {% if not cfg.numbers %}disabled{% endif %}>J'ai payé : envoyer ma demande</button>
+{% if cfg.contact %}<p class="small text-muted mt-2" style="margin-bottom:0">Un souci ? {{ cfg.contact }}</p>{% endif %}
+</div></form>
+{% endblock %}

@@ -1,0 +1,3 @@
+<nav class="breadcrumb" aria-label="Fil d'Ariane">
+{% for label, target in crumbs %}<span class="breadcrumb-item{% if not target %} active{% endif %}">{% if target %}<a href="{% if '/' in target %}{{ target }}{% else %}{% url target %}{% endif %}">{{ label }}</a>{% else %}{{ label }}{% endif %}</span>{% endfor %}
+</nav>

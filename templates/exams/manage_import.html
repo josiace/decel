@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Importer des questions — DECEL{% endblock %}
+{% block content %}
+<nav class="breadcrumb" aria-label="Fil d'Ariane"><span class="breadcrumb-item"><a href="{% url 'exams:edit' exam.pk %}">{{ exam.title }}</a></span><span class="breadcrumb-item active">Importer (CSV)</span></nav>
+<header class="page-header"><h1 style="font-size:1.375rem">Importer des questions</h1>
+<p class="text-muted">Un fichier CSV (tableur ou écrit par une IA). Les questions arrivent dans cet examen, qui reste en brouillon : tu relis avant de publier.</p></header>
+{% if errors %}<div class="alert alert-danger"><div><strong>Rien n'a été importé.</strong> Corrige ces lignes puis renvoie le fichier :<ul style="margin:.25rem 0 0 1rem">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>{% if more_errors %}<p>… et {{ more_errors }} autres.</p>{% endif %}</div></div>{% endif %}
+<form method="post" enctype="multipart/form-data" class="card mb-3"><div class="card-body">{% csrf_token %}
+<div class="form-group"><label for="file">Fichier CSV</label><input class="input-file" type="file" id="file" name="file" accept=".csv,.txt" required></div>
+<button class="btn btn-lg w-100" type="submit">Importer</button></div></form>
+<section class="card mb-3"><div class="card-body">
+<h2 class="section-title mb-2">Format attendu</h2>
+<p>Première ligne : <code>question, a, b, c, d, e, f, g, h, correct, points, explication, notation</code></p>
+<ul style="margin-left:1rem"><li><strong>correct</strong> : les lettres justes, ex. <code>A</code> ou <code>A, C</code>.</li><li><strong>points</strong> (facultatif) : 1 à 20, défaut 1. <strong>explication</strong> (facultatif) : affichée à la correction.</li><li><strong>notation</strong> (facultatif) : vide = réglage global, ou <code>strict</code> / <code>souple</code>.</li><li>Jusqu'à 8 propositions, 500 questions par fichier.</li></ul>
+<p><a class="btn btn-secondary" href="{% url 'exams:csv_template' %}">Télécharger un modèle</a></p>
+<details><summary class="text-muted">Texte à donner à ton IA</summary>
+<p class="small" style="user-select:all">À partir du cours ci-dessous, écris des questions à choix multiples en CSV (UTF-8, séparateur virgule, guillemets autour des textes contenant une virgule). Colonnes exactes : question,a,b,c,d,e,f,g,h,correct,points,explication,notation. Une ou plusieurs bonnes réponses par question (lettres dans « correct », ex. « A, C »). 4 à 5 propositions plausibles, jamais toutes justes. Mets une explication courte et exacte. Laisse « notation » vide. Ne rien écrire en dehors du CSV.</p></details>
+</div></section>
+{% endblock %}

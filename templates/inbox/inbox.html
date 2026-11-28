@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block title %}{{ seo_title }}{% endblock %}
+{% block content %}
+<header class="page-header"><h1>Messages</h1><p>Écris à l'équipe DECEL, ou retrouve ses réponses ici.</p></header>
+<p class="mb-3"><a class="btn" href="{% url 'inbox:new' %}">Écrire à l'équipe</a></p>
+{% if threads %}
+<div class="list">{% for t in threads %}<a href="{{ t.get_absolute_url }}"><span class="grow">{% if t.user_unread %}<span class="dot-new" aria-label="Non lu"></span>{% endif %}{{ t.subject }}<span class="meta">{{ t.preview }}{% if t.is_closed %} · clôturée{% endif %}</span></span></a>{% endfor %}</div>
+{% else %}<div class="empty"><p>Aucun message pour l'instant.</p></div>{% endif %}
+{% endblock %}

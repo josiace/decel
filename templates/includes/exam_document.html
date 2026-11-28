@@ -1,0 +1,9 @@
+{# Sujet de l'examen (photo ou PDF) — paramètre : exam #}
+{% with name=exam.question_file.name|lower %}
+{% if name|slice:"-4:" == ".pdf" %}
+<div class="pdf-embed-wrapper" style="height:70vh"><iframe src="{{ exam.question_file.url }}" title="Sujet : {{ exam.title }}"></iframe></div>
+{% else %}
+<img src="{{ exam.question_file.url }}" alt="Sujet : {{ exam.title }}" class="qimg" data-zoom>
+{% endif %}
+<p class="small text-muted mt-2 mb-0"><a href="{{ exam.question_file.url }}" target="_blank" rel="noopener" style="text-decoration:underline">Ouvrir le sujet en grand</a></p>
+{% endwith %}

@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}Apparence — DECEL{% endblock %}
+{% block content %}
+<header class="page-header"><h1>Apparence</h1><p class="text-muted">Choisis le mode et, avec un abonnement, tes couleurs.</p></header>
+<form method="post" class="card" novalidate>
+  <div class="card-body">
+    {% csrf_token %}
+    <h2 class="section-title mb-2">Mode</h2>
+    <div class="chips" role="radiogroup" aria-label="Mode">
+      {% for radio in form.theme %}<label class="chip-choice">{{ radio.tag }} <span>{{ radio.choice_label }}</span></label>{% endfor %}
+    </div>
+    <p class="text-muted" style="font-size:.85rem">« Automatique » utilise le mode sombre. Le bouton lune/soleil en haut change le mode sur cet appareil.</p>
+
+    <h2 class="section-title mb-2" style="margin-top:1.5rem">Couleurs {% if not subscriber %}<span class="badge">Abonnés</span>{% endif %}</h2>
+    {% if not subscriber %}
+      <div class="alert alert-info" role="note">Les thèmes de couleurs et la couleur d'accent personnelle sont réservés aux abonnés. <a href="{% url 'billing:home' %}">Voir les abonnements</a></div>
+    {% endif %}
+    <fieldset {% if not subscriber %}disabled style="opacity:.55"{% endif %}>
+      <legend class="sr-only">Thème de couleurs</legend>
+      <div class="theme-grid">
+        <label class="theme-card"><input type="radio" name="theme_choice" value="" {% if not current_theme_id %}checked{% endif %}>
+          <span class="theme-name">Thème du site{% if site_theme %} · {{ site_theme.name }}{% endif %}</span></label>
+        {% for t in themes %}
+        <label class="theme-card"><input type="radio" name="theme_choice" value="{{ t.pk }}" {% if t.pk == current_theme_id %}checked{% endif %}>
+          <span class="theme-name">{{ t.name }}</span>
+          <span class="swatches" aria-hidden="true"><i style="background:{{ t.dark.bg|default:'#080D28' }}"></i><i style="background:{{ t.dark.surface|default:'#101845' }}"></i><i style="background:{{ t.dark.accent|default:'#6FA0FF' }}"></i><i style="background:{{ t.light.bg|default:'#F4F6FF' }}"></i><i style="background:{{ t.light.primary|default:'#2A4BDB' }}"></i></span>
+        </label>
+        {% endfor %}
+      </div>
+      <div class="form-group" style="margin-top:1rem">
+        <label for="{{ form.accent_color.id_for_label }}">Couleur d'accent personnelle</label>
+        <div class="row-inline">
+          <input type="color" name="accent_color" id="{{ form.accent_color.id_for_label }}" value="{{ accent|default:'#4F8CFF' }}" style="width:64px;height:42px;padding:0">
+          <label class="check"><input type="checkbox" name="reset_accent"> Revenir à l'accent du thème</label>
+        </div>
+        {% for e in form.accent_color.errors %}<div class="text-danger">{{ e }}</div>{% endfor %}
+        <p class="text-muted" style="font-size:.85rem">S'applique en mode clair et en mode sombre. Toutes les couleurs sont permises : si la tienne ressort peu, DECEL adapte les textes pour qu'ils restent lisibles.</p>
+      </div>
+    </fieldset>
+    <button class="btn btn-lg w-100" type="submit">Enregistrer</button>
+  </div>
+</form>
+<style>
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:.5rem}
+  .chip-choice{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border:1.5px solid var(--border);border-radius:999px;background:var(--surface);cursor:pointer;font-weight:700}
+  .chip-choice:has(input:checked){border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-50)}
+  .theme-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  .theme-card{display:flex;flex-direction:column;gap:8px;padding:12px;border:1.5px solid var(--border);border-radius:14px;background:var(--surface);cursor:pointer}
+  .theme-card:has(input:checked){border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-50)}
+  .theme-card input{accent-color:var(--gold)}
+  .theme-name{font-weight:700;font-size:.9rem}
+  .swatches{display:flex;gap:4px} .swatches i{width:22px;height:22px;border-radius:7px;border:1px solid var(--border)}
+  .row-inline{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+</style>
+<script>try{var m='{{ user.theme }}';if(m==='auto')localStorage.removeItem('decel-theme');else localStorage.setItem('decel-theme',m)}catch(e){}</script>
+{% endblock %}

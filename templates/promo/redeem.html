@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Code promo — DECEL{% endblock %}
+{% block content %}
+<header class="page-header"><h1>Code promo</h1><p class="text-muted">Tu as reçu un code ? Entre-le ici pour recevoir des DC ou des jours d'abonnement.</p></header>
+<form method="post" class="card mb-3"><div class="card-body">{% csrf_token %}
+<label for="code" class="form-label">Ton code</label>
+<input type="text" id="code" name="code" class="form-control" maxlength="30" autocomplete="off" autocapitalize="characters" required>
+{% if error %}<p class="text-danger mt-2" role="alert">{{ error }}</p>{% endif %}
+<button type="submit" class="btn btn-primary mt-3">Valider le code</button>
+</div></form>
+{% if history %}<h2 class="section-title mb-2">Codes déjà utilisés</h2>
+<div class="list">{% for r in history %}<div class="list-row"><span class="grow">{{ r.code.code }}<span class="meta">{{ r.created_at|date:"d/m/Y" }}</span></span><span class="badge">{% if r.kind == 'dc' %}{{ r.value }} DC{% else %}{{ r.value }} jours{% endif %}</span></div>{% endfor %}</div>{% endif %}
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends "admin/change_form.html" %}
+{% block field_sets %}
+{{ block.super }}
+<p class="help" style="margin:12px 0">Choisis chaque couleur pour le mode clair (colonne de gauche) et pour le mode sombre (colonne de droite). L'aperçu se met à jour en direct. Tu es libre : si une combinaison est difficile à lire, un avertissement s'affiche mais elle est enregistrée.</p>
+<div class="theme-editor">
+  <div class="theme-fields">
+    {% for group, rows in color_groups %}
+    <fieldset class="module aligned">
+      <h2>{{ group }}</h2>
+      <table style="width:100%">
+        <tr><th></th><th style="text-align:center">Clair</th><th style="text-align:center">Sombre</th></tr>
+        {% for row in rows %}
+        <tr>
+          <td>{{ row.label }}</td>
+          {% for f in row.fields %}<td style="text-align:center">{{ f }}{% for e in f.errors %}<div class="errornote">{{ e }}</div>{% endfor %}</td>{% endfor %}
+        </tr>
+        {% endfor %}
+      </table>
+    </fieldset>
+    {% endfor %}
+  </div>
+  <div class="theme-preview-col">
+    <h2 style="margin:0 0 8px">Aperçu</h2>
+    <div class="tp" id="tp-light"><div class="tp-label">Mode clair</div>{% include "admin/core/theme/_preview.html" %}</div>
+    <div class="tp" id="tp-dark"><div class="tp-label">Mode sombre</div>{% include "admin/core/theme/_preview.html" %}</div>
+  </div>
+</div>
+<style>
+  .theme-editor{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}
+  @media(max-width:1000px){.theme-editor{grid-template-columns:1fr}}
+  .theme-fields input[type=color]{width:64px;height:34px;padding:0;border:1px solid #bbb;border-radius:6px;cursor:pointer}
+  .theme-preview-col{position:sticky;top:12px}
+  .tp{border-radius:14px;padding:14px;margin-bottom:14px;background:var(--bg);color:var(--text);border:1px solid var(--border)}
+  .tp-label{font:700 11px sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px}
+  .tp .card{background:var(--surface);border:1px solid var(--border-light);border-radius:12px;padding:12px;margin-bottom:10px}
+  .tp .card b{color:var(--text)} .tp .card span{color:var(--text-secondary);display:block;font-size:13px}
+  .tp .card small{color:var(--text-muted)}
+  .tp .btn{display:inline-block;padding:8px 14px;border-radius:10px;background:var(--cobalt);color:var(--on-primary);font-weight:700;font-size:13px;border:0}
+  .tp .chip{display:inline-block;padding:6px 12px;border-radius:999px;background:var(--gold);color:var(--on-accent);font-weight:700;font-size:12px;margin-left:6px}
+  .tp a{color:var(--link);font-size:13px}
+  .tp .kinds span{display:inline-block;padding:4px 10px;border-radius:999px;font:700 11px sans-serif;margin:0 6px 6px 0}
+  .tp .ok{color:var(--success)} .tp .ko{color:var(--danger)}
+</style>
+<script>
+(function(){
+  var NAMES = {{ token_css_json|safe }};
+  function tint(hex,a){var n=parseInt(hex.slice(1),16);return 'rgba('+(n>>16)+','+((n>>8)&255)+','+(n&255)+','+a+')';}
+  function apply(mode){
+    var box=document.getElementById('tp-'+mode); if(!box) return;
+    document.querySelectorAll('input[data-mode="'+mode+'"]').forEach(function(i){
+      (NAMES[i.dataset.token]||[]).forEach(function(v){ box.style.setProperty(v,i.value); });
+    });
+    box.querySelectorAll('.kinds span').forEach(function(s){
+      var c=getComputedStyle(box).getPropertyValue('--kc-'+s.dataset.kind).trim();
+      if(c){ s.style.color=c; s.style.background=tint(c,mode==='dark'?.16:.12); }
+    });
+  }
+  function all(){apply('light');apply('dark');}
+  document.addEventListener('input',function(e){ if(e.target.dataset&&e.target.dataset.token) all(); });
+  all();
+})();
+</script>
+{% endblock %}

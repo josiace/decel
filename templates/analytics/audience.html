@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Audience — DECEL{% endblock %}
+{% block content %}
+<header class="page-header"><h1>Audience</h1><p class="text-muted">{{ days }} derniers jours. Aucune adresse IP n'est conservée ; les visiteurs sont comptés par jour.</p></header>
+<div class="actions-col mb-3">
+    <a class="btn btn-sm {% if days != 7 %}btn-secondary{% endif %}" href="?jours=7">7 jours</a>
+    <a class="btn btn-sm {% if days != 30 %}btn-secondary{% endif %}" href="?jours=30">30 jours</a>
+    <a class="btn btn-sm {% if days != 90 %}btn-secondary{% endif %}" href="?jours=90">90 jours</a>
+    <a class="btn btn-sm btn-secondary" href="{% url 'analytics:audience_csv' %}?jours={{ days }}">Exporter (CSV)</a>
+</div>
+<div class="stat-strip mb-3">
+    <div><b>{{ total_pv }}</b><span>pages vues</span></div>
+    <div><b>{{ visitor_days }}</b><span>visites (visiteurs/jour)</span></div>
+    <div><b>{{ total_signups }}</b><span>inscriptions</span></div>
+</div>
+<section class="card mb-3"><div class="card-body"><h2 class="section-title mb-2">Pages vues par jour</h2>
+{% if total_pv %}<div style="display:flex;align-items:flex-end;gap:2px;height:110px" role="img" aria-label="Pages vues par jour">
+{% for s in series %}<div title="{{ s.day|date:'d/m' }} : {{ s.pv }} pages, {{ s.signups }} inscription{{ s.signups|pluralize }}" style="flex:1;background:var(--gold);border-radius:3px 3px 0 0;height:{{ s.pct }}%;min-height:2px"></div>{% endfor %}
+</div>{% else %}<p class="text-muted" style="margin:0">Pas encore de visites mesurées.</p>{% endif %}</div></section>
+
+<section class="mb-3"><h2 class="section-title mb-2">Ce que les élèves cherchent</h2>
+<div class="list">{% for r in top_searches %}<div class="list-row"><span class="grow">{{ r.q }}<span class="meta">{{ r.scope }}</span></span><span class="badge">{{ r.n }}</span></div>{% empty %}<div class="list-row"><span class="grow text-muted">Aucune recherche pour l'instant.</span></div>{% endfor %}</div></section>
+<section class="mb-3"><h2 class="section-title mb-2">Recherches sans résultat : contenus à créer</h2>
+<div class="list">{% for r in missing %}<div class="list-row"><span class="grow">{{ r.q }}<span class="meta">{{ r.scope }}</span></span><span class="badge">{{ r.n }}</span></div>{% empty %}<div class="list-row"><span class="grow text-muted">Rien de manquant pour l'instant.</span></div>{% endfor %}</div></section>
+<section class="mb-3"><h2 class="section-title mb-2">Contenus les plus vus</h2>
+<div class="list">{% for r in top_pages %}<div class="list-row"><span class="grow">{{ r.title }}<span class="meta">{{ r.type }}</span></span><span class="badge">{{ r.n }}</span></div>{% empty %}<div class="list-row"><span class="grow text-muted">Aucune donnée.</span></div>{% endfor %}</div></section>
+<section class="mb-3"><h2 class="section-title mb-2">D'où viennent les visiteurs</h2>
+<div class="list">{% for r in referrers %}<div class="list-row"><span class="grow">{{ r.referrer_host }}</span><span class="badge">{{ r.n }}</span></div>{% endfor %}
+{% for r in campaigns %}<div class="list-row"><span class="grow">{{ r.utm_source }}{% if r.utm_medium %} / {{ r.utm_medium }}{% endif %}{% if r.utm_campaign %} / {{ r.utm_campaign }}{% endif %}<span class="meta">lien suivi (utm)</span></span><span class="badge">{{ r.n }}</span></div>{% endfor %}
+{% if not referrers and not campaigns %}<div class="list-row"><span class="grow text-muted">Visites directes uniquement pour l'instant. Ajoute <code>?utm_source=whatsapp</code> à tes liens partagés pour suivre leur effet.</span></div>{% endif %}</div></section>
+<section class="mb-3"><h2 class="section-title mb-2">Appareils</h2>
+<div class="list">{% for r in devices %}<div class="list-row"><span class="grow">{{ r.device }}</span><span class="badge">{{ r.n }}</span></div>{% endfor %}</div></section>
+{% endblock %}

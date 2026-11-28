@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Ajouter — DECEL{% endblock %}
+{% block content %}
+<header class="page-header"><h1>Ajouter</h1><p class="text-muted">Choisis où ça va, puis ce que tu ajoutes. DECEL retient ton dernier chapitre pour la prochaine fois.</p></header>
+
+{% if chapter and not changing %}
+<div class="card mb-3 add-where"><div class="card-body">
+  <p class="eyebrow">Tu ajoutes dans</p>
+  <h2>{{ chapter.label }}</h2>
+  <p class="text-muted">{{ chapter.subject.name }}{% if chapter.grade_level %} · {% if chapter.grade_level.track %}{{ chapter.grade_level.track.name }} · {% endif %}{{ chapter.grade_level.name }}{% endif %}</p>
+  <a class="small" href="{% url 'content:add' %}?changer=1">Changer de chapitre</a>
+</div></div>
+
+<h2 class="section-title mb-2">Qu'est-ce que tu ajoutes ?</h2>
+<div class="list mb-3">
+  <a class="k-course" href="{% url 'content:quick' %}?chapitre={{ chapter.pk }}"><span class="grow">Des fichiers (PDF, photos)<span class="meta">Plusieurs d'un coup : DECEL devine cours, TD ou résumé</span></span></a>
+  <a class="k-course" href="{% url 'content:create' 'course' %}?chapitre={{ chapter.pk }}"><span class="grow">Une leçon<span class="meta">PDF, photo ou texte écrit</span></span></a>
+  <a class="k-summary" href="{% url 'content:create' 'resume' %}?chapitre={{ chapter.pk }}"><span class="grow">Un résumé<span class="meta">PDF, photo ou texte écrit</span></span></a>
+  <a class="k-td" href="{% url 'content:create' 'td' %}?chapitre={{ chapter.pk }}"><span class="grow">Un TD<span class="meta">PDF, photo ou texte écrit</span></span></a>
+  <a class="k-video" href="{% url 'content:create' 'video' %}?chapitre={{ chapter.pk }}"><span class="grow">Une vidéo YouTube<span class="meta">Colle le lien</span></span></a>
+  {% if can_exam %}<a class="k-exam" href="{% url 'exams:create' %}?chapitre={{ chapter.pk }}"><span class="grow">Un examen (QCM)<span class="meta">Questions à choix multiples</span></span></a>{% endif %}
+</div>
+<p class="small text-muted mb-3">Un ancien sujet ou un import CSV ? <a href="{% url 'content:quick' %}">Dépôt rapide</a> · <a href="{% url 'content:create' 'ancien-sujet' %}">Ancien sujet</a> · <a href="{% url 'imports:upload' %}">Import CSV</a> · <a href="{% url 'content:mine' %}">Mes contenus</a></p>
+
+{% else %}
+<form method="post" class="card mb-3"><div class="card-body">{% csrf_token %}
+  <p><strong>Où ajoutes-tu ?</strong></p>
+  {{ form.non_field_errors }}
+  {% for field in form %}
+  <label class="form-label mt-2" for="{{ field.id_for_label }}">{{ field.label }}</label>
+  {{ field }}
+  {% for e in field.errors %}<p class="small text-danger">{{ e }}</p>{% endfor %}
+  {% if field.name == 'chapter_name' %}<datalist id="chapters" data-chapters-url="{% url 'content:chapters_json' %}">{% for c in chapter_options %}<option value="{{ c }}">{% endfor %}</datalist><p class="small text-muted mt-1">Le chapitre existe déjà ? Choisis-le dans la liste pour ne pas créer de doublon. Plusieurs professeurs, même chapitre : écris exactement le même nom.</p>{% endif %}
+  {% endfor %}
+  <button class="btn btn-lg w-100 mt-3" type="submit">Continuer</button>
+</div></form>
+{% endif %}
+{% endblock %}

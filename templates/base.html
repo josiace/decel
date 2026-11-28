@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    {% load static %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{% block title %}{{ SITE_NAME }} — {{ SITE_TAGLINE }}{% endblock %}</title>
+    {% include 'includes/seo_head.html' %}
+    <script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('decel-theme')||'{{ user.theme|default:"auto" }}';if(t!=='light')document.documentElement.setAttribute('data-theme','dark')}catch(e){}</script>
+    <link rel="preload" href="{% static 'fonts/plus-jakarta-sans-latin-500-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="{% static 'fonts/plus-jakarta-sans-latin-700-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="{% static 'css/icons.css' %}">
+    <link rel="stylesheet" href="{% static 'css/decel.css' %}">
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+    {% block extrahead %}{% endblock %}
+<style id="site-colors">{{ THEME_CSS|safe }}</style>
+</head>
+<body {% if user.is_authenticated %}class="has-bottom-nav"{% endif %}>
+    <a class="skip-link" href="#contenu">Aller au contenu</a>
+
+    <header class="topbar">
+        <div class="container">
+            <a class="brand" href="{% if user.is_authenticated %}{% url 'accounts:accueil' %}{% else %}{% url 'core:home' %}{% endif %}" aria-label="{{ SITE_NAME }}, accueil">
+                <span class="brand-mark" aria-hidden="true">D</span>
+                <span>{{ SITE_NAME }}</span>
+            </a>
+
+            <nav class="topnav" aria-label="Navigation principale">
+                {% for item in NAV %}
+                <a href="{{ item.url }}" {% if item.active %}aria-current="page"{% endif %}>{{ item.label }}</a>
+                {% endfor %}
+            </nav>
+
+            <div class="topbar-actions">
+                {% if user.is_authenticated %}<a class="icon-btn icon-badge" href="{% url 'inbox:inbox' %}" aria-label="Messages{% if UNREAD_MESSAGES %} ({{ UNREAD_MESSAGES }} non lu{{ UNREAD_MESSAGES|pluralize }}){% endif %}"><i class="fas fa-envelope" aria-hidden="true"></i>{% if UNREAD_MESSAGES %}<span class="badge-count">{{ UNREAD_MESSAGES }}</span>{% endif %}</a>
+                <a class="icon-btn icon-badge" href="{% url 'inbox:notifications' %}" aria-label="Notifications{% if UNREAD_NOTIFS %} ({{ UNREAD_NOTIFS }} nouvelle{{ UNREAD_NOTIFS|pluralize }}){% endif %}"><i class="fas fa-bell" aria-hidden="true"></i>{% if UNREAD_NOTIFS %}<span class="badge-count">{{ UNREAD_NOTIFS }}</span>{% endif %}</a>{% endif %}
+                {% if user.is_authenticated %}<a class="dc-chip" href="{% url 'wallet:home' %}" aria-label="Mon solde : {{ DC_BALANCE }} DC"><i class="fas fa-coins" aria-hidden="true"></i>{{ DC_BALANCE }} DC</a>{% endif %}
+                {% block topbar_extra %}{% endblock %}
+                {% if not user.is_authenticated %}
+                <a href="{% url 'accounts:login' %}" class="btn btn-secondary btn-sm">Connexion</a>
+                <a href="{% url 'accounts:register' %}" class="btn btn-sm hide-xs">S'inscrire</a>
+                {% endif %}
+                <button type="button" class="icon-btn" onclick="toggleTheme()" title="Changer le thème" aria-label="Changer le thème">
+                    <i class="fas fa-moon" id="theme-icon" aria-hidden="true"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    {% include 'inbox/_banners.html' %}
+
+    <main id="contenu" class="container{% block main_class %}{% endblock %}">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}" role="alert">
+            <span>{{ message }}</span>
+            <button type="button" class="btn-close" onclick="this.parentElement.remove()" aria-label="Fermer">&times;</button>
+        </div>
+        {% endfor %}
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer" role="contentinfo">
+        <div class="container">
+            <span>&copy; {% now "Y" %} {{ SITE_NAME }}</span>
+            <span>
+                <a href="{% url 'core:how_it_works' %}">Comment ça marche</a> ·
+                <a href="{% url 'core:privacy' %}">Confidentialité</a> ·
+                <a href="mailto:afletounoudouprince5@gmail.com">Contact</a> ·
+                <a href="https://wa.me/22369549391" target="_blank" rel="noopener">WhatsApp</a>
+            </span>
+        </div>
+    </footer>
+
+    {% if user.is_authenticated %}
+    <nav class="tabbar" aria-label="Navigation mobile">
+        {% for item in NAV %}
+        <a href="{{ item.url }}" {% if item.active %}aria-current="page"{% endif %}><i class="fas {{ item.icon }}" aria-hidden="true"></i><span>{{ item.label }}</span></a>
+        {% endfor %}
+    </nav>
+    {% endif %}
+
+    <script src="{% static 'js/decel.js' %}" defer></script>
+    <script src="{% static 'js/offline.js' %}" defer></script>
+    <script src="{% static 'js/pdfreader.js' %}" defer></script>
+    <script src="{% static 'js/lightbox.js' %}" defer></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

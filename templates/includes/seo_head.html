@@ -1,0 +1,34 @@
+{% load static %}
+{# SEO : balises par page, pilotées par des variables de contexte (voir core/seo.py) #}
+<meta name="description" content="{{ seo_description|default:SITE_DESCRIPTION }}">
+<meta name="author" content="{{ SITE_NAME }}">
+<meta name="application-name" content="{{ SITE_NAME }}">
+<meta name="theme-color" content="#14173A">
+<meta name="color-scheme" content="light dark">
+{% if user.is_authenticated or seo_noindex %}
+<meta name="robots" content="noindex, nofollow, noarchive">
+{% else %}
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+{% endif %}
+<link rel="canonical" href="{{ CANONICAL_URL }}">
+<link rel="alternate" hreflang="{{ SITE_LANGUAGE }}" href="{{ CANONICAL_URL }}">
+<link rel="alternate" hreflang="x-default" href="{{ SITE_URL }}/">
+
+<meta property="og:locale" content="{{ SITE_LOCALE }}">
+<meta property="og:type" content="{{ seo_type|default:'website' }}">
+<meta property="og:site_name" content="{{ SITE_NAME }}">
+<meta property="og:title" content="{{ seo_title|default:SITE_NAME }}">
+<meta property="og:description" content="{{ seo_description|default:SITE_DESCRIPTION }}">
+<meta property="og:url" content="{{ CANONICAL_URL }}">
+<meta property="og:image" content="{{ SITE_OG_IMAGE }}">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="{{ seo_title|default:SITE_NAME }}">
+<meta name="twitter:description" content="{{ seo_description|default:SITE_DESCRIPTION }}">
+
+<link rel="icon" href="{% static 'icons/favicon-32.png' %}" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="{% static 'icons/apple-touch-icon.png' %}">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="{{ SITE_NAME }}">
+<link rel="manifest" href="{% url 'core:manifest' %}">
+{% if seo_jsonld %}<script type="application/ld+json">{{ seo_jsonld }}</script>{% endif %}

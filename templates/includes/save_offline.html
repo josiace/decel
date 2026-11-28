@@ -1,0 +1,6 @@
+{# Bouton « Enregistrer pour lire hors ligne » — paramètres : kind (Cours, TD, Examen…) #}
+{% if user.is_authenticated %}
+<button type="button" class="btn btn-secondary btn-block save-offline" data-save-offline data-kind="{{ kind|default:'Contenu' }}" data-title="{{ title|default:'' }}" aria-pressed="false">
+    <i class="fas fa-download" aria-hidden="true"></i> <span data-label>Enregistrer pour lire hors ligne</span>
+</button>
+{% endif %}

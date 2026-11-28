@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Recharger et s'abonner — DECEL{% endblock %}
+{% block content %}
+<header class="page-header"><h1>Recharger et s'abonner</h1></header>
+{% if subscription_end %}<div class="alert alert-success"><div><strong>Abonnement actif</strong> jusqu'au {{ subscription_end|date:"j F Y" }}. Un renouvellement s'ajoute à la fin de la période en cours.</div></div>{% endif %}
+{% if pending %}<div class="alert alert-info"><div>{{ pending }} demande{{ pending|pluralize }} en attente de vérification. <a href="{% url 'billing:requests' %}" style="text-decoration:underline">Voir l'état</a></div></div>{% endif %}
+
+<h2 class="section-title mb-2">Packs de DC</h2>
+<div class="stack mb-3">{% for p in packs %}<a class="tile" href="{% url 'billing:new' 'recharge' p.pk %}"><div class="tile-row"><span class="tile-icon k-td"><i class="fas fa-coins" aria-hidden="true"></i></span><div class="grow"><h3>{{ p.dc }} DC <small class="text-muted">· {{ p.name }}</small></h3><span class="price-chip">{{ p.price_fcfa }} FCFA</span><br><span class="cta-hint">Choisir ce pack</span></div></div></a>{% empty %}<div class="empty">Aucun pack disponible.</div>{% endfor %}</div>
+
+<h2 class="section-title mb-2">Abonnement Premium</h2>
+<p class="text-muted">Débloque les graphiques et analyses de ta progression.</p>
+<div class="stack mb-3">{% for p in plans %}<a class="tile" href="{% url 'billing:new' 'abonnement' p.pk %}"><div class="tile-row"><span class="tile-icon k-exam"><i class="fas fa-crown" aria-hidden="true"></i></span><div class="grow"><h3>{{ p.name }}</h3><span class="price-chip">{{ p.price_fcfa }} FCFA</span> <span class="small text-muted">pour {{ p.days }} jours</span><br><span class="cta-hint">Choisir cette formule</span></div></div></a>{% empty %}<div class="empty">Aucune formule disponible.</div>{% endfor %}</div>
+<p><a class="btn btn-secondary" href="{% url 'billing:requests' %}">Mes paiements</a> <a class="btn btn-secondary" href="{% url 'promo:redeem' %}">J'ai un code promo</a></p>
+{% endblock %}

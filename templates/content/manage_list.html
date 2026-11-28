@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Mes contenus — DECEL{% endblock %}
+{% block content %}
+<header class="page-header"><h1>Mes contenus</h1><p class="text-muted">Gagné grâce à tes ventes : <strong>{{ earned }} DC</strong></p></header>
+<div class="actions-col mb-3">
+    <a class="btn" href="{% url 'content:quick' %}"><i class="fas fa-file-pdf" aria-hidden="true"></i> Dépôt rapide de plusieurs PDF</a>
+    <a class="btn btn-secondary" href="{% url 'content:create' 'course' %}">Nouveau cours</a>
+    <a class="btn btn-secondary" href="{% url 'content:create' 'td' %}">Nouveau TD</a>
+    <a class="btn btn-secondary" href="{% url 'content:create' 'resume' %}">Nouveau résumé</a>
+    <a class="btn btn-secondary" href="{% url 'content:create' 'ancien-sujet' %}">Nouvel ancien sujet</a>
+    <a class="btn btn-secondary" href="{% url 'content:create' 'video' %}">Nouvelle vidéo</a>
+    <a class="btn btn-secondary" href="{% url 'catalog:catalogue' %}">Facultés, classes, matières, pays</a>
+</div>
+{% if drafts %}<form method="post" action="{% url 'content:publish_all' %}" class="mb-3">{% csrf_token %}<button class="btn btn-secondary w-100" type="submit">Publier tous mes brouillons prêts ({{ drafts }})</button></form>{% endif %}
+{% if contents %}
+<div class="list">
+{% for c in contents %}
+<a href="{% url 'content:edit' c.pk %}"><span class="grow">{{ c.title }}<span class="meta">{{ c.get_kind_display }} · {{ c.get_status_display }} · {% if c.is_free %}gratuit{% else %}{{ c.price_dc }} DC{% endif %} · {{ c.sales }} vente{{ c.sales|pluralize }}</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>
+{% endfor %}
+</div>
+{% else %}<div class="empty">Tu n'as encore rien créé.</div>{% endif %}
+{% endblock %}

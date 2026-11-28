@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}{{ seo_title }}{% endblock %}
+{% block content %}
+<nav class="breadcrumb" aria-label="Fil d'Ariane"><span class="breadcrumb-item"><a href="{% url 'exams:list' %}">Examens</a></span><span class="breadcrumb-item active">{{ exam.subject.name }}</span></nav>
+<header class="page-header"><p class="eyebrow">{{ exam.subject.name }}</p><h1 style="font-size:1.5rem">{{ exam.title }}</h1>
+<div class="tags mt-2"><span class="badge">{{ question_count }} question{{ question_count|pluralize }}</span>{% if exam.duration_minutes %}<span class="badge">{{ exam.duration_minutes }} min</span>{% else %}<span class="badge">Sans limite de temps</span>{% endif %}<span class="badge">Réussite : {{ exam.passing_percent }} %</span>{% if exam.status != 'published' %}<span class="badge">{{ exam.get_status_display }}</span>{% endif %}</div></header>
+{% if exam.description %}<p>{{ exam.description|linebreaksbr }}</p>{% endif %}
+{% if chapters %}<section class="mb-3"><h2 class="section-title mb-2">Au programme</h2><div class="tags">{% for c in chapters %}<span class="badge">{{ c }}</span>{% endfor %}</div></section>{% endif %}
+<section class="card mb-3"><div class="card-body">
+{% if not user.is_authenticated %}
+    <a class="btn btn-lg w-100" href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">Se connecter pour commencer</a>
+{% elif exam.status != 'published' %}<p class="text-muted" style="margin:0">Cet examen n'est pas publié : seul son auteur le voit.</p>
+{% else %}
+<form method="post" action="{% url 'exams:start' exam.pk %}">{% csrf_token %}<button class="btn btn-lg w-100" type="submit">{% if open_attempt %}Reprendre ma tentative{% else %}Commencer l'examen{% endif %}</button></form>
+{% endif %}
+</div></section>
+{% if exam.linked_course %}
+<a class="tile tile-link mb-3" href="{{ exam.linked_course.get_absolute_url }}"><span class="tile-icon k-course"><i class="fas fa-book-open" aria-hidden="true"></i></span><span class="grow"><strong>Réviser avec le cours</strong><br><span class="small text-muted">{{ exam.linked_course.title }}{% if exam.linked_course.file_type == 'pdf' %} · PDF{% endif %}</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>
+{% endif %}
+{% if attempts %}<section class="mb-3"><h2 class="section-title mb-2">Mes résultats</h2><div class="list">
+{% for a in attempts %}<a href="{% url 'exams:result' a.pk %}"><span class="grow">{{ a.percent }} %{% if a.passed %} · réussi{% endif %}<span class="meta">{{ a.submitted_at|date:"d/m/Y H:i" }}</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>{% endfor %}
+</div></section>{% endif %}
+{% if is_author %}<p><a class="btn btn-secondary" href="{% url 'exams:edit' exam.pk %}">Modifier cet examen</a></p>{% endif %}
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block title %}Accueil — DECEL{% endblock %}
+{% block content %}
+<section class="hero-card mb-3">
+    <p class="eyebrow">Bonjour</p>
+    <h1>{{ user.first_name }}</h1>
+    <p>Que veux-tu faire aujourd'hui ?</p>
+</section>
+
+<div class="stat-strip">
+    <div><b>{{ DC_BALANCE }}</b><span>DC</span></div>
+    <div><b>{{ level }}</b><span>Niveau</span></div>
+    <div><b>{{ streak }}</b><span>Jours d'affilée</span></div>
+</div>
+
+{% if resume %}
+<a href="{{ resume.chapter.get_absolute_url }}" class="resume-card k-course">
+    <span class="tile-icon"><i class="fas fa-play" aria-hidden="true"></i></span>
+    <span class="grow"><small>Reprendre</small><b>{{ resume.chapter.label }}</b><span class="meta">{{ resume.where }}</span></span>
+    <i class="fas fa-chevron-right chev" aria-hidden="true"></i>
+</a>
+{% endif %}
+<section class="goal-card mb-3" aria-label="Défi du jour et objectif de la semaine">
+  <div class="goal-row {% if daily.done %}is-done{% endif %}"><span class="gi"><i class="fas {% if daily.done %}fa-check-circle{% else %}fa-bolt{% endif %}" aria-hidden="true"></i></span>
+    <span class="grow"><b>Défi du jour</b><span class="meta">{% if daily.done %}Fait, bravo ! +{{ daily.xp }} XP{% else %}Passe un examen aujourd'hui : +{{ daily.xp }} XP{% endif %}</span></span></div>
+  <div class="goal-row"><span class="gi"><i class="fas fa-flag" aria-hidden="true"></i></span>
+    <span class="grow"><b>Objectif de la semaine</b><span class="meta">{{ weekly.n }} / {{ weekly.goal }} examens{% if weekly.done %} · atteint !{% endif %}</span>
+      <span class="goal-bar" role="progressbar" aria-valuemin="0" aria-valuemax="{{ weekly.goal }}" aria-valuenow="{{ weekly.n }}"><i style="width:{{ weekly.pct }}%"></i></span></span></div>
+</section>
+{% if to_review %}
+<section class="review-block" aria-label="À réviser">
+  <h2 class="section-title mb-2">À réviser</h2>
+  <div class="list">
+  {% for r in to_review %}
+    <a href="{{ r.exam.get_absolute_url }}">
+      <span class="grow">{{ r.chapter.label }}
+        <span class="meta">{{ r.where }} ·
+          {% if r.kind == 'weak' %}dernière note {{ r.pct }} % : refais le QCM{% else %}réussi à {{ r.pct }} %, à revoir ({{ r.days }} j){% endif %}</span></span>
+      <span class="review-tag {{ r.kind }}">{% if r.kind == 'weak' %}À renforcer{% else %}À revoir{% endif %}</span>
+    </a>
+  {% endfor %}
+  </div>
+</section>
+{% endif %}
+<div class="hub-tiles">
+    <a href="{% url 'content:list' %}" class="hub-tile k-course"><span class="tile-icon"><i class="fas fa-book-open" aria-hidden="true"></i></span><b>Apprendre</b><small>Cours, résumés, TD, vidéos</small></a>
+    <a href="{% url 'exams:list' %}" class="hub-tile k-exam"><span class="tile-icon"><i class="fas fa-clipboard-check" aria-hidden="true"></i></span><b>S'entraîner</b><small>Examens QCM corrigés</small></a>
+    <a href="{% url 'content:papers' %}" class="hub-tile k-past_paper"><span class="tile-icon"><i class="fas fa-history" aria-hidden="true"></i></span><b>Anciens sujets</b><small>Par matière et année</small></a>
+    <a href="{% url 'engagement:progress' %}" class="hub-tile k-summary"><span class="tile-icon"><i class="fas fa-chart-line" aria-hidden="true"></i></span><b>Mes analyses</b><small>Points faibles, progrès</small></a>
+</div>
+<div class="list mb-3">
+    <a href="{% url 'content:list' %}?type=video"><span class="tile-icon k-video"><i class="fas fa-play" aria-hidden="true"></i></span><span class="grow">Vidéos<span class="meta">Explications des leçons</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>
+    <a href="{% url 'engagement:invite' %}"><span class="tile-icon k-correction"><i class="fas fa-user-plus" aria-hidden="true"></i></span><span class="grow">Inviter des amis<span class="meta">+50 DC par ami qui passe un examen</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>
+    <a href="{% url 'wallet:home' %}"><span class="tile-icon k-td"><i class="fas fa-wallet" aria-hidden="true"></i></span><span class="grow">Portefeuille<span class="meta">Recharger, historique</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>
+</div>
+
+{% if user.is_staff %}
+<h2 class="section-title mb-2">Administration</h2>
+<div class="list mb-3">
+{% if pending_contents %}<a href="{% url 'admin:content_content_changelist' %}?status__exact=pending"><span class="grow">À valider : {{ pending_contents }} cours/TD/résumé{{ pending_contents|pluralize }}<span class="meta">Sélectionne tout, puis « Valider et publier »</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>{% endif %}
+    {% if pending_exams %}<a href="{% url 'admin:exams_exam_changelist' %}?status__exact=pending"><span class="grow">À valider : {{ pending_exams }} examen{{ pending_exams|pluralize }}<span class="meta">Sélectionne tout, puis « Valider et publier »</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>{% endif %}
+    <a href="{% url 'analytics:audience' %}"><span class="grow">Audience<span class="meta">Visites, recherches, ce que les élèves cherchent</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>
+    <a href="{% url 'admin:index' %}"><span class="grow">Ouvrir l'administration<span class="meta">Validation, utilisateurs, paiements, codes promo</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>
+</div>
+{% endif %}
+
+{% if user.can_create_courses or user.can_create_exams or user.can_manage_catalog %}
+<h2 class="section-title mb-2">Espace contributeur</h2>
+{% if user.can_create_courses %}<a class="btn btn-lg w-100 mb-2" href="{% url 'content:add' %}"><i class="fas fa-plus" aria-hidden="true"></i> Ajouter un contenu</a>{% endif %}
+<div class="list mb-3">
+    <a href="{% url 'accounts:creer' %}"><span class="grow"><b>Créer du contenu</b><span class="meta">Ajouter, import CSV, PDF en lot, dépôt rapide, mes publications</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>
+</div>
+{% endif %}
+
+<h2 class="section-title mb-2">Mon compte</h2>
+<div class="list">
+    <a href="{% url 'accounts:profile' %}"><span class="grow">Mon profil<span class="meta">Pays, niveau</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>
+    <a href="{% url 'accounts:appearance' %}"><span class="grow">Apparence<span class="meta">Clair ou sombre, thèmes et couleur d'accent</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>
+    <a href="{% url 'promo:redeem' %}"><span class="grow">J'ai un code promo<span class="meta">DC ou jours d'abonnement offerts</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>
+    <a href="{% url 'core:offline' %}"><span class="grow">Hors ligne et installation<span class="meta">Installer l'application</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>
+</div>
+{% endblock %}

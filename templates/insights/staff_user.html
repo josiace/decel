@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Fiche {{ target.first_name }} — DECEL{% endblock %}
+{% block content %}
+<header class="page-header"><h1>{{ target.first_name }} {{ target.last_name }}</h1><p class="text-muted">{{ target.email }} · inscrit le {{ target.date_joined|date:"d/m/Y" }}{% if target.country %} · {{ target.country }}{% endif %}</p></header>
+<p><a class="btn btn-secondary" href="{% url 'admin:accounts_user_change' target.pk %}">Fiche d'administration</a></p>
+<div class="tags mb-3"><span class="badge">Solde : {{ balance }} DC</span><span class="badge">Badges : {{ badges }}</span>
+<span class="badge">{% if subscription_end %}Abonné jusqu'au {{ subscription_end|date:"d/m/Y" }}{% else %}Non abonné{% endif %}</span></div>
+{% include 'insights/_kpis.html' %}
+{% include 'insights/_student_charts.html' %}
+<h2 class="section-title mb-2 mt-3">Dernières tentatives</h2>
+<div class="list mb-3">{% for a in recent_attempts %}<div class="list-row"><span class="grow">{{ a.exam.title }}<span class="meta">{{ a.submitted_at|date:"d/m/Y H:i" }}</span></span><span class="badge">{{ a.percent }} %</span></div>{% empty %}<p class="text-muted">Aucune.</p>{% endfor %}</div>
+<h2 class="section-title mb-2">Demandes de paiement</h2>
+<div class="list mb-3">{% for p in payments %}<div class="list-row"><span class="grow">{{ p.get_method_display }} · {{ p.amount_fcfa }} FCFA<span class="meta">{{ p.created_at|date:"d/m/Y" }}</span></span><span class="badge">{{ p.get_status_display }}</span></div>{% empty %}<p class="text-muted">Aucune.</p>{% endfor %}</div>
+{% if contrib %}<h2 class="section-title mb-2">Activité de contributeur</h2>
+{% include 'insights/_contrib.html' with data=contrib totals=contrib %}{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/vendor/chart.umd.js' %}"></script><script src="{% static 'js/insights.js' %}"></script>{% endblock %}

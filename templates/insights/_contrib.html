@@ -1,0 +1,16 @@
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px" class="mb-3">
+<div class="kpi-card"><div class="kpi-value">{{ totals.earned }}</div><div class="kpi-label">DC gagnés</div></div>
+<div class="kpi-card"><div class="kpi-value">{{ totals.sales }}</div><div class="kpi-label">Ventes</div></div>
+<div class="kpi-card"><div class="kpi-value">{{ totals.participants }}</div><div class="kpi-label">Participants aux examens</div></div>
+</div>
+{% if data %}
+<h2 class="section-title mb-2">Mes examens</h2>
+{% for e in data.exams %}<div class="tile mb-2"><strong>{{ e.title }}</strong> <span class="badge">{{ e.status }}</span><br>
+<span class="small text-muted">{{ e.subject }} · {{ e.participants }} participant{{ e.participants|pluralize }} · {{ e.attempts }} tentative{{ e.attempts|pluralize }} · moyenne {{ e.average }} % · réussite {{ e.pass_rate }} %</span>
+{% if e.hardest %}<p class="small mb-0 mt-2">Questions les plus ratées :</p><ul class="small">{% for q in e.hardest %}<li>{{ q.text }} — {{ q.pct }} % de réussite ({{ q.answers }} réponses)</li>{% endfor %}</ul>{% endif %}</div>
+{% empty %}<p class="text-muted">Aucun examen.</p>{% endfor %}
+<h2 class="section-title mb-2 mt-3">Mes contenus</h2>
+{% for c in data.contents %}<div class="tile mb-2"><strong>{{ c.title }}</strong> <span class="badge">{{ c.status }}</span><br>
+<span class="small text-muted">{{ c.kind }} · {{ c.sales }} vente{{ c.sales|pluralize }} · {{ c.revenue }} DC · {{ c.completions }} lecture{{ c.completions|pluralize }}{% if c.rating %} · note {{ c.rating }}/5 ({{ c.ratings }}){% endif %}</span></div>
+{% empty %}<p class="text-muted">Aucun contenu.</p>{% endfor %}
+{% endif %}

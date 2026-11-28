@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Confirmer l'import — DECEL{% endblock %}
+{% block content %}
+<header class="page-header"><h1>Voici ce qui sera créé</h1><p class="text-muted">Rien n'est encore écrit. Tout arrivera en brouillon.</p></header>
+<section class="card mb-3"><div class="card-body"><div class="tags">
+{% if stats.exams %}<span class="badge">{{ stats.exams }} examen{{ stats.exams|pluralize }} · {{ stats.questions }} question{{ stats.questions|pluralize }}</span>{% endif %}
+{% if stats.courses %}<span class="badge">{{ stats.courses }} cours</span>{% endif %}
+{% if stats.tds %}<span class="badge">{{ stats.tds }} TD</span>{% endif %}
+{% if stats.summaries %}<span class="badge">{{ stats.summaries }} résumé{{ stats.summaries|pluralize }}</span>{% endif %}
+{% if stats.corrections %}<span class="badge">{{ stats.corrections }} corrigé{{ stats.corrections|pluralize }}</span>{% endif %}
+{% if stats.files %}<span class="badge">{{ stats.files }} fichier{{ stats.files|pluralize }} joint{{ stats.files|pluralize }}</span>{% endif %}
+</div></div></section>
+{% if plan.new_subjects or plan.new_grades or plan.new_tracks %}<div class="alert alert-warning"><div><strong>Seront créés dans le catalogue :</strong> {% for n in plan.new_subjects %}matière « {{ n }} »{% if not forloop.last or plan.new_grades %}, {% endif %}{% endfor %}{% for n in plan.new_tracks %}faculté « {{ n }} »{% if not forloop.last or plan.new_grades %}, {% endif %}{% endfor %}{% for n in plan.new_grades %}année « {{ n }} »{% if not forloop.last %}, {% endif %}{% endfor %}. Vérifie l'orthographe : sinon annule et corrige le fichier.</div></div>{% endif %}
+{% if stats.empty %}<div class="alert alert-info"><div>{{ stats.empty }} contenu{{ stats.empty|pluralize }} sans texte ni fichier : créé{{ stats.empty|pluralize }} comme brouillon « à compléter » (ajoute le PDF ensuite).</div></div>{% endif %}
+{% if plan.exams %}<h2 class="section-title mb-2">Examens</h2><div class="list mb-3">{% for e in plan.exams %}<span class="list-row"><span class="grow">{{ e.title }}<span class="meta">{{ e.questions|length }} question{{ e.questions|length|pluralize }}{% if e.duration %} · {{ e.duration }} min{% endif %}{% if e.course_ref %} · cours lié : {{ e.course_ref }}{% endif %}</span></span></span>{% endfor %}</div>{% endif %}
+{% if plan.contents %}<h2 class="section-title mb-2">Cours, résumés, TD et corrigés</h2><div class="list mb-3">{% for c in plan.contents %}<span class="list-row"><span class="grow">{{ c.title }}<span class="meta">{% if c.kind == 'course' %}Cours{% elif c.kind == 'td' %}TD{% elif c.kind == 'summary' %}Résumé{% else %}Corrigé de « {{ c.td_ref }} »{% endif %} · {% if c.price %}{{ c.price }} DC{% else %}gratuit{% endif %}{% if c.file %} · fichier : {{ c.file_name }}{% elif c.body %} · texte{% else %} · à compléter{% endif %}{% if c.course_in_file or c.course_obj %} · cours lié : {{ c.course_ref }}{% endif %}{% if c.placeholder %} · fiche créée pour le cours cité (à compléter){% endif %}</span></span></span>{% endfor %}</div>{% endif %}
+<form method="post" action="{% url 'imports:confirm' job.pk %}">{% csrf_token %}<button class="btn btn-lg w-100" type="submit">Confirmer et créer</button></form>
+<form method="post" action="{% url 'imports:cancel' job.pk %}" class="mt-2">{% csrf_token %}<button class="btn btn-secondary w-100" type="submit">Annuler</button></form>
+{% endblock %}

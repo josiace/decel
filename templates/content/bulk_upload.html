@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Déposer des PDF — DECEL{% endblock %}
+{% block content %}
+<header class="page-header"><h1>Déposer des PDF</h1><p class="text-muted">Choisis un ou plusieurs fichiers (pas besoin de ZIP). DECEL les rattache aux contenus « à compléter » grâce à leur nom, puis te laisse corriger avant de confirmer.</p></header>
+{% if errors %}<div class="alert alert-danger"><div><ul style="margin:0 0 0 1rem">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div></div>{% endif %}
+<form method="post" enctype="multipart/form-data" class="card mb-3"><div class="card-body">{% csrf_token %}
+  <label for="files" class="form-label">Fichiers (PDF, photos, Word, PowerPoint)</label>
+  <input class="input-file" type="file" id="files" name="files" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.ppt,.pptx" required>
+  <p class="small text-muted mt-2">{{ waiting }} contenu{{ waiting|pluralize }} en attente. Astuce : nomme le fichier comme le titre du contenu, ou comme la colonne « fichier » de ton CSV.</p>
+  <button class="btn btn-lg w-100 mt-2" type="submit">Envoyer et rattacher</button>
+</div></form>
+<p><a class="btn btn-secondary" href="{% url 'content:todo' %}">Ajouter un par un (liste « À compléter »)</a></p>
+{% endblock %}

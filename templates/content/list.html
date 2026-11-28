@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Cours et TD — DECEL{% endblock %}
+{% block content %}
+<header class="page-header"><h1>Apprendre</h1><p class="text-muted">Cours et TD pour réviser, gratuits ou à débloquer avec tes DC.</p></header>
+
+<p><a class="btn btn-secondary" href="{% url 'exams:list' %}">Voir les examens</a></p>
+<form method="get" class="card mb-3" role="search">
+    <div class="card-body">
+        <div class="form-group"><label for="q">Rechercher</label><input class="input" type="search" id="q" name="q" value="{{ f.q }}" maxlength="100" placeholder="Ex : paludisme, dérivées…"></div>
+        <details {% if f.type or f.prix or f.matiere or f.pays or f.niveau %}open{% endif %}>
+            <summary class="text-muted">Filtres</summary>
+            <div class="form-group mt-3"><label for="type">Type</label>
+                <select class="select" id="type" name="type"><option value="">Tous</option><option value="course" {% if f.type == 'course' %}selected{% endif %}>Cours</option><option value="td" {% if f.type == 'td' %}selected{% endif %}>TD</option><option value="summary" {% if f.type == 'summary' %}selected{% endif %}>Résumé</option></select></div>
+            <div class="form-group"><label for="matiere">Matière</label>
+                <select class="select" id="matiere" name="matiere"><option value="">Toutes</option>{% for s in subjects %}<option value="{{ s.id }}" {% if f.matiere == s.id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></div>
+            <div class="form-group"><label for="pays">Pays</label>
+                <select class="select" id="pays" name="pays"><option value="">Tous</option>{% for c in countries %}<option value="{{ c.id }}" {% if f.pays == c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+            <div class="form-group"><label for="niveau">Niveau</label>
+                <select class="select" id="niveau" name="niveau"><option value="">Tous</option>{% for g in grades %}<option value="{{ g.id }}" {% if f.niveau == g.id %}selected{% endif %}>{{ g }}</option>{% endfor %}</select></div>
+            <div class="form-group"><label for="prix">Prix</label>
+                <select class="select" id="prix" name="prix"><option value="">Tous</option><option value="gratuit" {% if f.prix == 'gratuit' %}selected{% endif %}>Gratuits</option><option value="payant" {% if f.prix == 'payant' %}selected{% endif %}>Payants</option></select></div>
+        </details>
+        <div class="actions-col"><button class="btn" type="submit">Appliquer</button>{% if filtered %}<a class="btn btn-secondary" href="{% url 'content:list' %}">Tout effacer</a>{% endif %}</div>
+    </div>
+</form>
+
+{% if page.object_list %}
+<div class="stack mb-3">{% for c in page.object_list %}{% include 'content/_card.html' %}{% endfor %}</div>
+{% if page.has_other_pages %}
+<div class="actions-col">
+    {% if page.has_next %}<a class="btn btn-secondary" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page.next_page_number }}">Voir la suite</a>{% endif %}
+    {% if page.has_previous %}<a class="btn btn-secondary" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page.previous_page_number }}">Page précédente</a>{% endif %}
+</div>
+{% endif %}
+{% else %}
+<div class="empty">{% if filtered %}Aucun résultat avec ces filtres.{% else %}Aucun contenu pour le moment.{% endif %}</div>
+{% endif %}
+{% endblock %}

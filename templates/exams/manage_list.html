@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Mes examens — DECEL{% endblock %}
+{% block content %}
+<header class="page-header"><h1>Mes examens</h1></header>
+<div class="actions-col mb-3"><a class="btn" href="{% url 'exams:create' %}">Nouvel examen</a></div>
+{% if drafts %}<form method="post" action="{% url 'exams:publish_all' %}" class="mb-3">{% csrf_token %}<button class="btn btn-secondary w-100" type="submit">Publier tous mes brouillons prêts ({{ drafts }})</button></form>{% endif %}
+{% if exams %}<div class="list">{% for e in exams %}
+<a href="{% url 'exams:edit' e.pk %}"><span class="grow">{{ e.title }}<span class="meta">{{ e.get_status_display }} · {{ e.nq }} question{{ e.nq|pluralize }} · {{ e.na }} tentative{{ e.na|pluralize }}</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>
+{% endfor %}</div>{% else %}<div class="empty">Tu n'as encore créé aucun examen.</div>{% endif %}
+{% endblock %}

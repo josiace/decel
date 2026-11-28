@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Mes analyses — DECEL{% endblock %}
+{% block content %}
+<header class="page-header"><h1>Mes analyses</h1></header>
+{% include 'insights/_kpis.html' %}
+{% if subscriber %}
+{% include 'insights/_student_charts.html' %}
+{% else %}
+<section class="card mb-3"><div class="card-body">
+<h2 class="section-title"><i class="fas fa-lock" aria-hidden="true"></i> Analyses détaillées</h2>
+<p>Avec l'abonnement, tu vois l'évolution de tes résultats, tes matières et chapitres faibles, et ta place parmi les autres élèves.</p>
+<a class="btn btn-primary" href="{% url 'billing:home' %}">Découvrir l'abonnement</a>
+</div></section>
+{% endif %}
+{% endblock %}
+{% block scripts %}{% if subscriber and chart_payload %}<script src="{% static 'js/vendor/chart.umd.js' %}"></script><script src="{% static 'js/insights.js' %}"></script>{% endif %}{% endblock %}

@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block title %}Progrès — DECEL{% endblock %}
+{% block content %}
+<header class="page-header"><h1>Mes progrès</h1></header>
+<section class="level-card mb-3">
+  <small>Niveau {{ level }}</small>
+  <b>{{ stats.xp }} XP</b>
+  <span class="goal-bar" role="progressbar" aria-valuenow="{{ percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="Progression vers le niveau {{ level|add:1 }}"><i style="width:{{ percent }}%"></i></span>
+  <span class="meta">{{ into }} / {{ needed }} XP pour le niveau {{ level|add:1 }}</span>
+</section>
+<div class="hub-tiles mb-3" style="grid-template-columns:repeat(3,1fr)">
+  <div class="stat"><b>{{ streak }}</b><small>jour{{ streak|pluralize }} d'affilée</small></div>
+  <div class="stat"><b>{{ stats.streak_best }}</b><small>record</small></div>
+  <div class="stat"><b>{% if week_rank %}n°{{ week_rank.0 }}{% else %}–{% endif %}</b><small>cette semaine</small></div>
+</div>
+<div class="list mb-3">
+  <a href="{% url 'insights:me' %}"><span class="tile-icon k-summary"><i class="fas fa-chart-line" aria-hidden="true"></i></span><span class="grow">Mes analyses<span class="meta">Notes, points faibles, position</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>
+  <a href="{% url 'engagement:leaderboard' %}"><span class="tile-icon k-td"><i class="fas fa-trophy" aria-hidden="true"></i></span><span class="grow">Classement<span class="meta">Les meilleurs de la semaine</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>
+  <a href="{% url 'engagement:invite' %}"><span class="tile-icon k-correction"><i class="fas fa-user-plus" aria-hidden="true"></i></span><span class="grow">Inviter des amis<span class="meta">+50 DC par ami qui passe un examen</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>
+  {% if user.can_create_courses or user.can_create_exams %}<a href="{% url 'insights:contributor' %}"><span class="tile-icon k-course"><i class="fas fa-chart-line" aria-hidden="true"></i></span><span class="grow">Mes statistiques<span class="meta">Vues et usage de tes contenus</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>{% endif %}
+</div>
+
+<h2 class="section-title mb-2">Badges ({{ earned_count }}/{{ badges|length }})</h2>
+<div class="badge-grid mb-3">{% for b in badges %}
+<div class="badge-card {% if b.earned %}earned{% endif %}"><span class="tile-icon"><i class="fas {{ b.icon }}" aria-hidden="true"></i></span><b>{{ b.name }}</b>{% if b.new %}<span class="review-tag">Nouveau !</span>{% endif %}<small>{{ b.desc }}{% if not b.earned %}<br>À débloquer{% endif %}</small></div>
+{% endfor %}</div>
+
+<h2 class="section-title mb-2">Pour toi</h2><p class="text-muted">{{ reco.reason }}</p>
+{% if reco.exams %}<div class="list mb-3">{% for e in reco.exams %}<a href="{{ e.get_absolute_url }}"><span class="grow">{{ e.title }}<span class="meta">Examen · {{ e.subject.name }}</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>{% endfor %}</div>{% endif %}
+{% if reco.contents %}<div class="list mb-3">{% for c in reco.contents %}<a href="{{ c.get_absolute_url }}"><span class="grow">{{ c.title }}<span class="meta">{{ c.get_kind_display }} · {{ c.subject.name }} · {% if c.is_free %}gratuit{% elif c.pk in reco.accessible %}débloqué{% else %}{{ c.price_dc }} DC{% endif %}</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>{% endfor %}</div>{% endif %}
+{% if not reco.exams and not reco.contents %}<div class="empty">Rien à te proposer pour le moment.</div>{% endif %}
+{% endblock %}

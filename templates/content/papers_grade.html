@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}{{ seo_title }}{% endblock %}
+{% block content %}
+<nav class="breadcrumb" aria-label="Fil d'Ariane"><span class="breadcrumb-item"><a href="{% url 'content:papers' %}">Anciens sujets</a></span><span class="breadcrumb-item active">{{ grade.name }}</span></nav>
+<header class="page-header"><p class="eyebrow">{% if grade.track %}{{ grade.track.name }}{% else %}Niveau{% endif %}</p><h1>Anciens sujets · {{ grade.name }}</h1><p class="text-muted">{{ n }} sujet{{ n|pluralize }}, du plus récent au plus ancien.</p></header>
+{% for s in subjects %}
+<h2 class="section-title mb-2">{{ s.subject.icon }} {{ s.subject.name }}</h2>
+<div class="list mb-3">
+  {% for p in s.papers %}
+  <a href="{{ p.get_absolute_url }}" class="k-past_paper"><span class="tile-icon"><i class="fas fa-history" aria-hidden="true"></i></span><span class="grow">{{ p.academic_year }} · {{ p.get_session_display }}{% if p.title %}<span class="meta">{{ p.title|truncatechars:70 }}</span>{% endif %}</span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>
+  {% for c in p.corrections_list %}<a href="{{ c.get_absolute_url }}" class="k-correction"><span class="tile-icon"><i class="fas fa-check-circle" aria-hidden="true"></i></span><span class="grow">Corrigé {{ p.academic_year }}<span class="meta">{% if c.is_free %}Gratuit{% else %}{{ c.price_dc }} DC{% endif %}</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>{% endfor %}
+  {% endfor %}
+</div>
+{% empty %}<div class="empty">Aucun sujet pour ce niveau.</div>{% endfor %}
+{% endblock %}

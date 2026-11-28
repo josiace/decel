@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}Dépôt rapide — DECEL{% endblock %}
+{% block content %}
+<header class="page-header"><h1>Dépôt rapide</h1><p class="text-muted">Envoie plusieurs PDF d'un coup : chacun devient un contenu en brouillon. DECEL devine la matière, le niveau et l'année d'après le nom du fichier, puis tu corriges avant de valider.</p></header>
+{% if errors %}<div class="alert alert-danger"><div><ul style="margin:0 0 0 1rem">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div></div>{% endif %}
+<form method="post" enctype="multipart/form-data" class="card mb-3"><div class="card-body">{% csrf_token %}
+  <label for="type" class="form-label">Ces fichiers sont des…</label>
+  <select class="select" id="type" name="type">
+    {% for key, label in kinds %}<option value="{{ key }}" {% if selected_kind == key %}selected{% endif %}>{{ label }}{% if key == 'cours' %}s{% elif key == 'td' %}{% elif key == 'resume' %}s{% else %}s{% endif %}</option>{% endfor %}
+  </select>
+  <p class="small text-muted mt-1">Un résumé ou un TD peut être relié à un de tes cours : DECEL le reconnaît si le nom du fichier contient le titre du cours.</p>
+
+  <p class="form-label mt-3" style="margin-bottom:.25rem">Réglages par défaut <span class="text-muted">(facultatif)</span></p>
+  <div class="grid-2">
+    <div><label for="grade" class="small">Classe</label>
+      <select class="select" id="grade" name="grade"><option value="">— Selon le nom du fichier —</option>{% for g in grades %}<option value="{{ g.pk }}">{{ g }}</option>{% endfor %}</select></div>
+    <div><label for="subject" class="small">Matière</label>
+      <select class="select" id="subject" name="subject"><option value="">— Selon le nom du fichier —</option>{% for s in subjects %}<option value="{{ s.pk }}">{{ s.name }}</option>{% endfor %}</select></div>
+  </div>
+  <label for="price" class="small mt-2" style="display:block">Prix par défaut (DC) : 0 = gratuit. Sans effet pour les anciens sujets, toujours gratuits.</label>
+  <input class="input" type="number" id="price" name="price" value="0" min="0" max="{{ max_price }}" inputmode="numeric">
+
+  <label for="files" class="form-label mt-3">Fichiers (PDF, photos, Word, PowerPoint), {{ max_files }} au maximum</label>
+  <input class="input-file" type="file" id="files" name="files" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.ppt,.pptx" required>
+  <p class="small text-muted mt-2">Astuce : nomme tes fichiers « Pharmacologie 3e année cours 1.pdf » ou « Chimie 2023-2024 rattrapage.pdf ». Plus le nom est clair, moins tu as de corrections à faire. Les PDF lourds sont compressés automatiquement.</p>
+  <button class="btn btn-lg w-100 mt-2" type="submit">Envoyer et vérifier</button>
+</div></form>
+<p><a class="btn btn-secondary" href="{% url 'content:bulk' %}">Rattacher des PDF à des contenus existants</a></p>
+{% endblock %}

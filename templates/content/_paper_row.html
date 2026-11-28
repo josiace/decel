@@ -1,0 +1,4 @@
+<div class="paper-row">
+  <a class="paper-main" href="{{ p.get_absolute_url }}"><span class="paper-year">{{ p.academic_year }}</span><span class="grow">{{ p.get_session_display }}{% if p.title %}<span class="meta">{{ p.title|truncatechars:70 }}</span>{% endif %}</span><span class="badge">Gratuit</span></a>
+  {% for c in p.corrections_list %}<a class="paper-corr" href="{{ c.get_absolute_url }}"><i class="fas fa-check-circle" aria-hidden="true"></i> Corrigé{% if not c.is_free %} · {{ c.price_dc }} DC{% endif %}</a>{% endfor %}
+</div>

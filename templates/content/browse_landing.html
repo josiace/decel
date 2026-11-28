@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}Apprendre — DECEL{% endblock %}
+{% block content %}
+<header class="page-header"><h1>Apprendre</h1><p class="text-muted">Choisis ton parcours : faculté, classe, matière.</p></header>
+<form method="get" action="{% url 'content:list' %}" class="mb-3" role="search">
+  <label for="q" class="sr-only">Rechercher</label>
+  <div style="display:flex;gap:8px"><input class="input" type="search" id="q" name="q" maxlength="100" placeholder="Rechercher : paludisme, dérivées…" style="flex:1"><button class="btn" type="submit">Chercher</button></div>
+</form>
+
+{% if tracks %}
+<div class="learn-block">
+  <div class="learn-label">Faculté</div>
+  <div class="pills">{% for t in tracks %}<a class="pill{% if t.track == sel_track %} is-on{% endif %}" href="?f={{ t.track.slug }}">{{ t.track.name }}</a>{% endfor %}</div>
+</div>
+{% if sel_grades %}
+<div class="learn-block">
+  <div class="learn-label">Classe</div>
+  <div class="pills">{% for g in sel_grades %}<a class="pill{% if g == sel_grade %} is-on{% endif %}" href="?f={{ sel_track.slug }}&c={{ g.pk }}">{{ g.name }}</a>{% endfor %}</div>
+</div>
+{% endif %}
+{% endif %}
+
+{% if sel_grade %}
+<div class="learn-block">
+  <div class="learn-label">Matières{% if sel_track %} · {{ sel_track.name }} › {{ sel_grade.name }}{% endif %}</div>
+  {% if sel_rows %}
+  <div class="list">{% for r in sel_rows %}<a class="subject-row" href="{% url 'content:hub' sel_grade.pk sel_grade.slug r.subject.slug %}"><span class="grow">{{ r.subject.icon }} {{ r.subject.name }}<span class="meta">{% if r.contents %}{{ r.contents }} cours, TD ou résumé{{ r.contents|pluralize }}{% endif %}{% if r.contents and r.exams %} · {% endif %}{% if r.exams %}{{ r.exams }} examen{{ r.exams|pluralize }}{% endif %}</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>{% endfor %}</div>
+  {% else %}<div class="empty">Aucune matière avec du contenu pour cette classe pour le moment.</div>{% endif %}
+</div>
+{% endif %}
+
+{% if loose %}<div class="learn-block"><div class="learn-label">Autres niveaux</div>
+<div class="pills">{% for g in loose %}<a class="pill{% if g == sel_grade %} is-on{% endif %}" href="?c={{ g.pk }}">{{ g.name }}</a>{% endfor %}</div></div>{% endif %}
+{% if not tracks and not loose %}<div class="empty">Aucun contenu pour le moment.</div>{% endif %}
+
+<div class="list mb-3">
+  <a href="{% url 'content:papers' %}"><span class="tile-icon k-past_paper"><i class="fas fa-history" aria-hidden="true"></i></span><span class="grow">Anciens sujets<span class="meta">Par matière et année universitaire</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>
+  <a href="{% url 'exams:list' %}"><span class="tile-icon k-exam"><i class="fas fa-clipboard-check" aria-hidden="true"></i></span><span class="grow">Examens QCM<span class="meta">Corrigés, avec explications</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>
+  <a href="{% url 'content:list' %}?tout=1"><span class="grow">Tout voir à plat</span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>
+  {% if untagged %}<a href="{% url 'content:list' %}?sans_niveau=1"><span class="grow">Pour tous les niveaux ({{ untagged }})</span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>{% endif %}
+</div>
+{% endblock %}

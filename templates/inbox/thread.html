@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}{{ seo_title }}{% endblock %}
+{% block content %}
+<nav class="breadcrumb" aria-label="Fil d'Ariane"><span class="breadcrumb-item"><a href="{% url 'inbox:inbox' %}">Messages</a></span><span class="breadcrumb-item active">{{ thread.subject }}</span></nav>
+<header class="page-header"><h1>{{ thread.subject }}</h1></header>
+<div class="chat">
+{% for m in msgs %}<div class="bubble {% if m.from_staff %}bubble-team{% else %}bubble-me{% endif %}"><p class="bubble-who">{% if m.from_staff %}Équipe DECEL{% else %}Toi{% endif %} · {{ m.created_at|date:"d/m H:i" }}</p><p>{{ m.body|linebreaksbr }}</p></div>{% endfor %}
+</div>
+{% if thread.is_closed %}<p class="text-muted">Conversation clôturée. <a href="{% url 'inbox:new' %}">Écrire un nouveau message</a>.</p>
+{% else %}
+<form method="post" class="card"><div class="card-body">{% csrf_token %}
+<label for="body">Ta réponse</label>
+<textarea id="body" name="body" rows="4" maxlength="2000" required class="input"></textarea>
+<button type="submit" class="btn mt-2">Envoyer</button>
+</div></form>
+{% endif %}
+{% endblock %}

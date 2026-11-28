@@ -1,0 +1,26 @@
+{% if not data.subjects and not data.trend %}<div class="empty">Aucun examen passé pour le moment : les graphiques apparaîtront après le premier.</div>{% else %}
+<h2 class="section-title mb-2">Évolution des résultats</h2>
+<div class="card mb-3"><div class="card-body"><div style="position:relative;height:240px"><canvas id="chart-trend" role="img" aria-label="Courbe de l'évolution du pourcentage de réussite, examen après examen"></canvas></div></div></div>
+<h2 class="section-title mb-2">Moyenne par matière</h2>
+<div class="card mb-3"><div class="card-body"><div style="position:relative;height:{{ data.subjects|length|add:2 }}0px;min-height:160px"><canvas id="chart-subjects" role="img" aria-label="Moyenne par matière"></canvas></div>
+<details class="mt-2"><summary class="small">Voir sous forme de tableau</summary>
+<table class="table"><thead><tr><th>Matière</th><th>Moyenne</th><th>Examens</th></tr></thead><tbody>
+{% for s in data.subjects %}<tr><td>{{ s.subject }}{% if s.weak %} <span class="badge">À renforcer</span>{% endif %}</td><td>{{ s.pct }} %</td><td>{{ s.attempts }}</td></tr>{% endfor %}
+</tbody></table></details></div></div>
+<h2 class="section-title mb-2">Points faibles par chapitre</h2>
+{% if data.chapters %}
+<div class="card mb-3"><div class="card-body"><div style="position:relative;height:{{ data.chapters|length|add:2 }}0px;min-height:160px"><canvas id="chart-chapters" role="img" aria-label="Taux de bonnes réponses par chapitre"></canvas></div>
+<details class="mt-2"><summary class="small">Voir sous forme de tableau</summary>
+<table class="table"><thead><tr><th>Chapitre</th><th>Matière</th><th>Réussite</th><th>Réponses</th></tr></thead><tbody>
+{% for c in data.chapters %}<tr><td>{{ c.chapter }}</td><td>{{ c.subject }}</td><td>{{ c.pct }} %{% if not c.reliable %} (peu de données){% endif %}</td><td>{{ c.answers }}</td></tr>{% endfor %}
+</tbody></table></details></div></div>
+{% else %}<p class="text-muted mb-3">Les chapitres apparaissent quand les questions passées sont rattachées à un chapitre par leur auteur.</p>{% endif %}
+<h2 class="section-title mb-2">Place parmi les autres</h2>
+{% if data.cohort.exams %}
+<p class="text-muted small">Comparaison anonyme, donnée seulement quand au moins 5 personnes ont passé l'examen.</p>
+<div class="list mb-3">{% for e in data.cohort.exams %}<div class="list-row"><span class="grow">{{ e.exam }}<span class="meta">{{ e.subject }}</span></span>
+{% if e.enough %}<span class="badge">Meilleur que {{ e.better_than }} % des participants</span>{% else %}<span class="small text-muted">Pas assez de participants</span>{% endif %}</div>{% endfor %}</div>
+{% if data.cohort.average is not None %}<p><strong>En moyenne, tu fais mieux que {{ data.cohort.average }} % des autres.</strong></p>{% endif %}
+{% else %}<p class="text-muted">Pas encore de comparaison.</p>{% endif %}
+{{ chart_payload|json_script:"insights-data" }}
+{% endif %}

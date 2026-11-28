@@ -1,0 +1,15 @@
+<a class="tile k-{{ c.kind }}" href="{{ c.get_absolute_url }}">
+  <div class="tile-row">
+    <span class="tile-icon">{% if c.kind == 'course' %}<i class="fas fa-book-open" aria-hidden="true"></i>{% elif c.kind == 'td' %}<i class="fas fa-pen" aria-hidden="true"></i>{% elif c.kind == 'video' %}<i class="fas fa-play" aria-hidden="true"></i>{% elif c.kind == 'past_paper' %}<i class="fas fa-history" aria-hidden="true"></i>{% elif c.kind == 'summary' %}<i class="fas fa-layer-group" aria-hidden="true"></i>{% else %}<i class="fas fa-check-circle" aria-hidden="true"></i>{% endif %}</span>
+    <div class="grow">
+      <p class="eyebrow">{{ c.get_kind_display }} · {% if c.kind == 'past_paper' %}{{ c.subject.name }}{% else %}{{ c.place }}{% endif %}</p>
+      <h3>{{ c.title }}</h3>
+      {% if c.description %}<p>{{ c.description|truncatechars:110 }}</p>{% endif %}
+      <div class="tags">
+        {% if c.is_free %}<span class="badge">Gratuit</span>{% elif c.pk in accessible %}<span class="badge">Débloqué</span>{% else %}<span class="price-chip"><i class="fas fa-coins" aria-hidden="true"></i> {{ c.price_dc }} DC</span>{% endif %}
+        {% if c.grade_level %}<span class="badge">{{ c.grade_level.name }}</span>{% endif %}
+        {% if c.rating_count %}<span class="badge">★ {{ c.rating_avg|floatformat:1 }} ({{ c.rating_count }})</span>{% endif %}
+      </div>
+    </div>
+  </div>
+</a>

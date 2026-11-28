@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}{{ seo_title }}{% endblock %}
+{% block content %}
+<nav class="breadcrumb" aria-label="Fil d'Ariane"><span class="breadcrumb-item"><a href="{% url 'inbox:inbox' %}">Messages</a></span><span class="breadcrumb-item active">Nouveau</span></nav>
+<header class="page-header"><h1>Écrire à l'équipe</h1><p>Question, problème de paiement, contenu à signaler : on te répond ici.</p></header>
+<form method="post" class="card"><div class="card-body">{% csrf_token %}
+<label for="subject">Sujet</label>
+<input type="text" id="subject" name="subject" maxlength="120" required class="input" value="{{ subject }}">
+<label for="body" class="mt-2">Message</label>
+<textarea id="body" name="body" rows="6" maxlength="2000" required class="input">{{ body }}</textarea>
+<button type="submit" class="btn mt-2">Envoyer</button>
+</div></form>
+{% endblock %}

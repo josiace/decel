@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% block title %}{{ seo_title }}{% endblock %}
+{% block content %}
+<nav class="breadcrumb" aria-label="Fil d'Ariane">
+    <span class="breadcrumb-item"><a href="{% url 'content:list' %}">Apprendre</a></span>
+    {% if content.chapter %}<span class="breadcrumb-item"><a href="{{ content.chapter.get_absolute_url }}">{{ content.chapter.label }}</a></span>{% endif %}
+    {% if content.td %}<span class="breadcrumb-item"><a href="{{ content.td.get_absolute_url }}">{{ content.td.title }}</a></span>{% endif %}
+    <span class="breadcrumb-item active">{{ content.get_kind_display }}</span>
+</nav>
+
+<article>
+<header class="page-header">
+    <p class="eyebrow">{{ content.get_kind_display }} · {{ content.place }}</p>
+    <h1 style="font-size:1.5rem">{{ content.title }}</h1>
+    <div class="tags mt-2">
+        {% if content.grade_level %}<span class="badge">{{ content.grade_level.name }}</span>{% endif %}
+        {% if content.country %}<span class="badge">{{ content.country.name }}</span>{% endif %}
+        <span class="badge">Par {{ content.author.first_name }}</span>
+        {% if rating_count %}<span class="badge">★ {{ rating_avg|floatformat:1 }} ({{ rating_count }})</span>{% endif %}
+        {% if content.status != 'published' %}<span class="badge">{{ content.get_status_display }}</span>{% endif %}
+    </div>
+</header>
+
+{% if content.description %}<p>{{ content.description|linebreaksbr }}</p>{% endif %}
+{% if preview %}<section class="card mb-3"><div class="card-body"><h2 class="section-title mb-2">Aperçu</h2><p style="margin:0">{{ preview }}</p></div></section>{% endif %}
+
+{% if content.kind == 'video' %}
+<section class="mb-3">
+<div class="video-box" data-embed="{{ content.embed_url }}" data-title="{{ content.title }}">
+  <a class="video-play" href="{{ content.watch_url }}" target="_blank" rel="noopener" aria-label="Lancer la vidéo : {{ content.title }}">
+    <img src="{{ content.thumbnail_url }}" alt="" width="480" height="360" loading="lazy">
+    <span class="video-btn" aria-hidden="true"><i class="fas fa-play"></i></span>
+  </a>
+</div>
+<p class="small text-muted mt-2" style="margin:0">{% if content.channel_name %}Vidéo de <strong>{{ content.channel_name }}</strong> · {% endif %}<a href="{{ content.watch_url }}" target="_blank" rel="noopener">Voir sur YouTube</a> (soutiens le créateur : abonne-toi, mets un j'aime).</p>
+</section>
+{% else %}
+<section class="card mb-3"><div class="card-body">
+{% if has_access %}
+    <a class="btn btn-lg w-100" href="{% url 'content:read' content.pk %}">{% if is_author %}Voir comme un élève{% else %}Lire maintenant{% endif %}</a>
+    {% if completed %}<p class="text-muted mt-2" style="margin-bottom:0">✓ Terminé</p>{% endif %}
+{% elif not user.is_authenticated %}
+    <p><strong>{% if content.is_free %}Gratuit{% else %}{{ content.price_dc }} DC{% endif %}</strong> — connecte-toi pour {% if content.is_free %}lire ce contenu{% else %}le débloquer{% endif %}.</p>
+    <a class="btn btn-lg w-100" href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">Se connecter</a>
+    <a class="btn btn-secondary w-100 mt-2" href="{% url 'accounts:register' %}">Créer un compte gratuit</a>
+{% else %}
+    <p style="margin-bottom:.75rem"><strong>{{ content.price_dc }} DC</strong> · ton solde : {{ DC_BALANCE }} DC</p>
+    <form method="post" action="{% url 'content:purchase' content.pk %}">{% csrf_token %}
+        <button class="btn btn-lg w-100" type="submit" {% if DC_BALANCE < content.price_dc %}disabled{% endif %}>Débloquer pour {{ content.price_dc }} DC</button>
+    </form>
+    {% if DC_BALANCE < content.price_dc %}<p class="text-muted mt-2" style="margin-bottom:0">Solde insuffisant. <a href="{% url 'wallet:home' %}">Voir mon portefeuille</a></p>{% endif %}
+{% endif %}
+</div></section>
+{% endif %}
+
+{% if content.linked_course %}
+<a class="tile tile-link mb-3" href="{{ content.linked_course.get_absolute_url }}"><span class="tile-icon k-course"><i class="fas fa-book-open" aria-hidden="true"></i></span><span class="grow"><strong>{% if content.kind == 'summary' %}Lire le cours complet{% else %}Lire le cours associé{% endif %}</strong><br><span class="small text-muted">{{ content.linked_course.title }}{% if content.linked_course.file_type == 'pdf' %} · PDF{% endif %}</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>
+{% endif %}
+{% if videos %}
+<section class="mb-3"><h2 class="section-title mb-2">Vidéos du cours</h2>
+<div class="stack">{% for v in videos %}<a class="tile k-video" href="{{ v.get_absolute_url }}"><div class="tile-row"><span class="tile-icon"><i class="fas fa-play" aria-hidden="true"></i></span><div class="grow"><h3>{{ v.title }}</h3><p class="small text-muted" style="margin:0">{% if v.channel_name %}{{ v.channel_name }} · {% endif %}Gratuit</p></div></div></a>{% endfor %}</div></section>
+{% endif %}
+{% if summaries %}
+<section class="mb-3"><h2 class="section-title mb-2">Résumé pour réviser</h2>
+<div class="stack">{% for r in summaries %}<a class="tile k-summary" href="{{ r.get_absolute_url }}"><div class="tile-row"><span class="tile-icon"><i class="fas fa-layer-group" aria-hidden="true"></i></span><div class="grow"><h3>{{ r.title }}</h3><p class="small text-muted" style="margin:0">L'essentiel du cours, sans tout relire.</p><div class="tags">{% if r.is_free %}<span class="badge">Gratuit</span>{% else %}<span class="price-chip">{{ r.price_dc }} DC</span>{% endif %}</div></div></div></a>{% endfor %}</div></section>
+{% endif %}
+{% if linked_items or linked_exams %}
+<section class="mb-3"><h2 class="section-title mb-2">S'entraîner sur ce cours</h2>
+<div class="list">{% for t in linked_items %}<a href="{{ t.get_absolute_url }}"><span class="grow">{{ t.title }}<span class="meta">{{ t.get_kind_display }}</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>{% endfor %}{% for e in linked_exams %}<a href="{{ e.get_absolute_url }}"><span class="grow">{{ e.title }}<span class="meta">Examen</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>{% endfor %}</div></section>
+{% endif %}
+{% if corrections %}
+<section class="mb-3"><h2 class="section-title mb-2">Corrigés</h2>
+<div class="stack">{% for c in corrections %}<a class="tile k-correction" href="{{ c.get_absolute_url }}"><div class="tile-row"><span class="tile-icon"><i class="fas fa-check-circle" aria-hidden="true"></i></span><div class="grow"><h3>{{ c.title }}</h3><div class="tags">{% if c.is_free %}<span class="badge">Gratuit</span>{% else %}<span class="price-chip">{{ c.price_dc }} DC</span>{% endif %}</div></div></div></a>{% endfor %}</div></section>
+{% endif %}
+
+{% if is_author and content.kind == 'td' %}
+<p><a class="btn btn-secondary" href="{% url 'content:create_correction' content.pk %}">Ajouter un corrigé</a></p>
+{% endif %}
+
+<section class="mb-3"><h2 class="section-title mb-2">Avis</h2>
+{% for r in reviews %}
+<div class="card mb-2"><div class="card-body"><strong>★ {{ r.rating }}/5</strong> <span class="text-muted">{{ r.user.first_name }}</span>{% if r.comment %}<p style="margin:.4rem 0 0">{{ r.comment }}</p>{% endif %}</div></div>
+{% empty %}<p class="text-muted">Pas encore d'avis.</p>{% endfor %}
+
+{% if has_access and not is_author and user.is_authenticated %}
+<form method="post" action="{% url 'content:review' content.pk %}" class="card mt-3">{% csrf_token %}<div class="card-body">
+    <div class="form-group"><label for="rating">Ta note</label>
+        <select class="select" id="rating" name="rating">{% for n in "54321" %}<option value="{{ n }}" {% if my_review.rating|stringformat:"s" == n %}selected{% endif %}>{{ n }} / 5</option>{% endfor %}</select></div>
+    <div class="form-group"><label for="comment">Commentaire (facultatif)</label><textarea class="input" id="comment" name="comment" rows="2" maxlength="500">{{ my_review.comment }}</textarea></div>
+    <button class="btn" type="submit">{% if my_review %}Modifier mon avis{% else %}Publier mon avis{% endif %}</button>
+</div></form>
+{% endif %}
+</section>
+</article>
+{% endblock %}

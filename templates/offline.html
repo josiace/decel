@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}Hors ligne — DECEL{% endblock %}
+{% block meta_robots %}noindex, follow{% endblock %}
+
+{% block content %}
+<header class="page-header">
+    <p class="eyebrow">Hors ligne</p>
+    <h1>Mes contenus enregistrés</h1>
+    <p class="text-muted">Ils restent lisibles sans connexion, directement dans l'application.</p>
+</header>
+
+<div id="saved-empty" class="empty" hidden>
+    Rien d'enregistré pour le moment.<br>
+    Ouvre un cours, un TD ou un examen puis appuie sur « Enregistrer pour lire hors ligne ».
+</div>
+<div id="saved-list" class="list mb-3" hidden></div>
+<p id="saved-storage" class="small text-muted"></p>
+
+<div class="card mt-3" data-install-card>
+    <div class="card-body">
+        <h2 class="section-title mb-2">Installer l'application</h2>
+        <p class="text-muted">Ajoute DECEL à ton écran d'accueil : elle s'ouvre comme une vraie application, même sans réseau.</p>
+        <button type="button" class="btn w-100" data-install hidden><i class="fas fa-download" aria-hidden="true"></i> Installer DECEL</button>
+        <p class="small mb-0" data-install-hint hidden>Sur iPhone : touche le bouton Partager, puis « Sur l'écran d'accueil ».</p>
+        <p class="small text-muted mb-0" id="install-fallback">Sur Android (Chrome) : menu ⋮ puis « Installer l'application ».</p>
+    </div>
+</div>
+
+<a class="btn btn-secondary w-100 mt-3" href="{% url 'core:home' %}">Retour à l'accueil</a>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  function fmt(ts) { try { return new Date(ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }); } catch (e) { return ''; } }
+  function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+  function render() {
+    var items = (window.decelReadSaved && window.decelReadSaved()) || [];
+    var list = document.getElementById('saved-list'), empty = document.getElementById('saved-empty');
+    list.hidden = !items.length; empty.hidden = !!items.length;
+    list.innerHTML = items.map(function (i) {
+      return '<div class="list-row" style="cursor:default"><a class="grow" style="color:inherit" href="' + esc(i.url) + '">' + esc(i.title) +
+        '<span class="meta">' + esc(i.kind) + ' · enregistré le ' + fmt(i.savedAt) + (i.files.length ? ' · ' + i.files.length + ' fichier' + (i.files.length > 1 ? 's' : '') : '') + '</span></a>' +
+        '<button type="button" class="btn btn-sm btn-secondary" data-remove="' + esc(i.url) + '" aria-label="Retirer ' + esc(i.title) + '">Retirer</button></div>';
+    }).join('');
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    render();
+    document.getElementById('saved-list').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-remove]'); if (!b) return;
+      window.decelRemoveSaved(b.getAttribute('data-remove')).then(render);
+    });
+    if (navigator.storage && navigator.storage.estimate) {
+      navigator.storage.estimate().then(function (s) {
+        if (s.usage != null) document.getElementById('saved-storage').textContent = 'Espace utilisé sur cet appareil : ' + (s.usage / 1048576).toFixed(1) + ' Mo';
+      });
+    }
+  });
+})();
+</script>
+{% endblock %}

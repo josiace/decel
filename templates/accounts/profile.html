@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Moi — DECEL{% endblock %}
+{% block content %}
+<header class="page-header"><h1>{{ user.first_name }} {{ user.last_name }}</h1><p class="text-muted">{{ user.email }}</p></header>
+
+<section class="wallet-card" aria-label="Portefeuille DC">
+  <div class="label">Portefeuille DC</div>
+  <div class="amount">{{ DC_BALANCE|default:0 }}</div>
+  <div class="row-actions">
+    <a class="btn btn-sm" href="{% url 'wallet:home' %}"><i class="fas fa-coins" aria-hidden="true"></i> Recharger</a>
+    <a class="btn btn-secondary btn-sm" href="{% url 'wallet:home' %}">Historique</a>
+  </div>
+</section>
+
+<form method="post" action="{% url 'promo:redeem' %}" class="mb-3">
+  {% csrf_token %}
+  <label for="promo-code" class="learn-label">Code promo</label>
+  <div style="display:flex;gap:8px"><input class="input" type="text" id="promo-code" name="code" placeholder="Saisir un code" autocapitalize="characters" autocomplete="off" style="flex:1"><button class="btn btn-secondary btn-sm" type="submit" style="min-height:46px">Appliquer</button></div>
+</form>
+
+<div class="list mb-3">
+  <a href="{% url 'inbox:inbox' %}"><span class="tile-icon k-course"><i class="fas fa-envelope" aria-hidden="true"></i></span><span class="grow">Messages<span class="meta">Écrire à l'équipe DECEL</span></span>{% if UNREAD_MESSAGES %}<span class="badge">{{ UNREAD_MESSAGES }}</span>{% endif %}<i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>
+  <a href="{% url 'billing:home' %}"><span class="tile-icon k-summary"><i class="fas fa-chart-line" aria-hidden="true"></i></span><span class="grow">Abonnement<span class="meta">{% if subscriber %}Actif{% if sub_end %} jusqu'au {{ sub_end|date:"j F Y" }}{% endif %}{% else %}Débloque tes analyses et les anciens sujets sans pub{% endif %}</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>
+  <a href="{% url 'accounts:appearance' %}"><span class="tile-icon k-td"><i class="fas fa-moon" aria-hidden="true"></i></span><span class="grow">Apparence<span class="meta">Clair ou sombre, thèmes et couleur d'accent</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>
+</div>
+
+<h2 class="section-title mb-2">Mes informations</h2>
+<form method="post" class="card" novalidate>
+    <div class="card-body">
+        {% csrf_token %}
+        {% for field in form %}
+        <div class="form-group"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for e in field.errors %}<div class="text-danger">{{ e }}</div>{% endfor %}</div>
+        {% endfor %}
+        <button class="btn btn-lg w-100" type="submit">Enregistrer</button>
+    </div>
+</form>
+<form method="post" action="{% url 'accounts:logout' %}" class="mt-3">{% csrf_token %}<button class="btn btn-secondary w-100" type="submit">Se déconnecter</button></form>
+{% endblock %}

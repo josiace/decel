@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block title %}{{ seo_title }}{% endblock %}
+{% block content %}
+{% include 'content/_crumbs.html' %}
+<header class="page-header"><p class="eyebrow">{{ subject.name }}{% if grade %} · {{ grade }}{% endif %}{% if chapter.number %} · Chapitre {{ chapter.number }}{% endif %}</p><h1>{{ chapter.name }}</h1><p class="text-muted">Tout ce qu'il faut pour ce chapitre, au même endroit.</p></header>
+
+{% if empty %}<div class="empty">Ce chapitre est encore vide.{% if can_add %} Ajoute le premier contenu ci-dessous.{% endif %}</div>{% endif %}
+
+<div class="chap-tabs" role="tablist" aria-label="Contenus du chapitre">
+  <button type="button" class="chap-tab k-course{% if not e.lessons %} is-empty{% endif %}" role="tab" data-tab="course"><span>Cours</span>{% if e.lessons %}<span class="n">{{ e.lessons|length }}</span>{% endif %}</button>
+  <button type="button" class="chap-tab k-summary{% if not e.summaries %} is-empty{% endif %}" role="tab" data-tab="summary"><span>Résumé</span>{% if e.summaries %}<span class="n">{{ e.summaries|length }}</span>{% endif %}</button>
+  <button type="button" class="chap-tab k-td{% if not e.tds %} is-empty{% endif %}" role="tab" data-tab="td"><span>TD</span>{% if e.tds %}<span class="n">{{ e.tds|length }}</span>{% endif %}</button>
+  <button type="button" class="chap-tab k-video{% if not e.videos %} is-empty{% endif %}" role="tab" data-tab="video"><span>Vidéos</span>{% if e.videos %}<span class="n">{{ e.videos|length }}</span>{% endif %}</button>
+  <button type="button" class="chap-tab k-exam{% if not e.exams %} is-empty{% endif %}" role="tab" data-tab="exam"><span>Examens</span>{% if e.exams %}<span class="n">{{ e.exams|length }}</span>{% endif %}</button>
+</div>
+
+<section class="chap-panel" data-panel="course" role="tabpanel">
+{% if e.lessons %}
+<h2 class="section-title mb-2"><span class="sec-ico k-course"><i class="fas fa-book-open" aria-hidden="true"></i></span> {% if e.lessons|length > 1 %}Les leçons{% else %}La leçon{% endif %}</h2>
+{% if e.lessons|length > 1 %}<p class="small text-muted mb-2">Plusieurs professeurs ont rédigé ce chapitre : choisis la leçon qui te convient.</p>{% endif %}
+<div class="list mb-3">
+{% for c in e.lessons %}<a class="k-course" href="{{ c.get_absolute_url }}"><span class="grow">{{ c.title }}<span class="meta">{{ c.format_label }}{% if c.format_label %} · {% endif %}{% if c.is_free %}Gratuit{% elif c.pk in accessible %}Débloqué{% else %}{{ c.price_dc }} DC{% endif %}{% if e.lessons|length > 1 %} · Par {{ c.author.first_name }}{% endif %}</span></span></a>{% endfor %}
+</div>
+{% else %}<div class="chap-empty">Pas encore de leçon pour ce chapitre.</div>{% endif %}
+</section>
+
+<section class="chap-panel" data-panel="summary" role="tabpanel">
+{% if e.summaries %}
+<h2 class="section-title mb-2"><span class="sec-ico k-summary"><i class="fas fa-layer-group" aria-hidden="true"></i></span> {% if e.summaries|length > 1 %}Les résumés{% else %}Le résumé{% endif %}</h2>
+<div class="list mb-3">
+{% for c in e.summaries %}<a class="k-summary" href="{{ c.get_absolute_url }}"><span class="grow">{{ c.title }}<span class="meta">{{ c.format_label }}{% if c.format_label %} · {% endif %}{% if c.is_free %}Gratuit{% elif c.pk in accessible %}Débloqué{% else %}{{ c.price_dc }} DC{% endif %}</span></span></a>{% endfor %}
+</div>
+{% else %}<div class="chap-empty">Pas encore de résumé pour ce chapitre.</div>{% endif %}
+</section>
+
+<section class="chap-panel" data-panel="td" role="tabpanel">
+{% if e.tds %}
+<h2 class="section-title mb-2"><span class="sec-ico k-td"><i class="fas fa-pen" aria-hidden="true"></i></span> {% if e.tds|length > 1 %}Les TD{% else %}Le TD{% endif %}</h2>
+<div class="list mb-3">
+{% for c in e.tds %}<a class="k-td" href="{{ c.get_absolute_url }}"><span class="grow">{{ c.title }}<span class="meta">{{ c.format_label }}{% if c.format_label %} · {% endif %}{% if c.is_free %}Gratuit{% elif c.pk in accessible %}Débloqué{% else %}{{ c.price_dc }} DC{% endif %}{% if c.corrections_list %} · {{ c.corrections_list|length }} corrigé{{ c.corrections_list|length|pluralize }}{% endif %}</span></span></a>{% endfor %}
+</div>
+{% else %}<div class="chap-empty">Pas encore de TD pour ce chapitre.</div>{% endif %}
+</section>
+
+<section class="chap-panel" data-panel="video" role="tabpanel">
+{% if e.videos %}
+<h2 class="section-title mb-2"><span class="sec-ico k-video"><i class="fas fa-play" aria-hidden="true"></i></span> {% if e.videos|length > 1 %}Les vidéos{% else %}La vidéo{% endif %}</h2>
+<div class="list mb-3">
+{% for v in e.videos %}<a class="k-video" href="{{ v.get_absolute_url }}"><span class="grow">{{ v.title }}<span class="meta">Vidéo YouTube{% if v.channel_name %} · {{ v.channel_name }}{% endif %}, se lit ici, dans l'appli</span></span></a>{% endfor %}
+</div>
+{% else %}<div class="chap-empty">Pas encore de vidéo pour ce chapitre.</div>{% endif %}
+</section>
+
+<section class="chap-panel" data-panel="exam" role="tabpanel">
+{% if e.exams %}
+<h2 class="section-title mb-2"><span class="sec-ico k-exam"><i class="fas fa-check-circle" aria-hidden="true"></i></span> S'entraîner</h2>
+<div class="list mb-3">
+{% for x in e.exams %}<a class="k-exam" href="{{ x.get_absolute_url }}"><span class="grow">{{ x.title }}<span class="meta">Examen QCM</span></span></a>{% endfor %}
+</div>
+{% else %}<div class="chap-empty">Pas encore d'examen pour ce chapitre.</div>{% endif %}
+</section>
+
+{% if can_add %}
+<div class="card mb-3 contribute-box"><div class="card-body">
+  <p><strong>Complète ce chapitre</strong></p>
+  <p class="small text-muted mb-2">{% if missing %}Il manque encore : {% for m in missing %}{{ m.label }}{% if not forloop.last %}, {% endif %}{% endfor %}. Un clic pour l'ajouter.{% else %}Il ne manque rien. Tu peux encore ajouter une autre version.{% endif %}</p>
+  <div class="actions-col">
+    {% for m in missing %}<a class="btn btn-sm" href="{{ m.url }}">+ {{ m.label|capfirst }}</a>{% endfor %}
+    <a class="btn btn-secondary btn-sm" href="{% url 'content:add' %}?chapitre={{ chapter.pk }}">Autre ajout</a>
+  </div>
+</div></div>
+{% endif %}
+
+{% if prev or next %}
+<nav class="chapter-nav mb-3" aria-label="Chapitres voisins">
+  {% if prev %}<a class="btn btn-secondary" href="{{ prev.get_absolute_url }}" rel="prev"><span class="small">‹ Précédent</span><strong>{{ prev.label }}</strong></a>{% else %}<span></span>{% endif %}
+  {% if next %}<a class="btn btn-secondary" href="{{ next.get_absolute_url }}" rel="next"><span class="small">Suivant ›</span><strong>{{ next.label }}</strong></a>{% else %}<span></span>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var tabs = [].slice.call(document.querySelectorAll('.chap-tab')), panels = [].slice.call(document.querySelectorAll('.chap-panel'));
+  if (!tabs.length) return;
+  function show(name) {
+    tabs.forEach(function (t) { t.setAttribute('aria-selected', t.dataset.tab === name ? 'true' : 'false'); });
+    panels.forEach(function (p) { p.hidden = p.dataset.panel !== name; });
+    try { history.replaceState(null, '', '#' + name); } catch (e) {}
+  }
+  tabs.forEach(function (t) { t.addEventListener('click', function () { show(t.dataset.tab); }); });
+  var wanted = (location.hash || '').slice(1);
+  var first = tabs.filter(function (t) { return !t.classList.contains('is-empty'); })[0];
+  var valid = tabs.some(function (t) { return t.dataset.tab === wanted; });
+  show(valid ? wanted : (first ? first.dataset.tab : 'course'));
+})();
+</script>
+{% endblock %}

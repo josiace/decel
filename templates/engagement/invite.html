@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}Inviter des amis — DECEL{% endblock %}
+{% block content %}
+<header class="page-header"><h1>Inviter des amis</h1><p class="text-muted">Chaque ami qui passe son premier examen te rapporte des DC, et lui aussi.</p></header>
+<section class="wallet-card mb-3">
+  <div class="text-muted small">Tu gagnes</div>
+  <div class="wallet-amount">{{ info.reward }} DC <span class="small text-muted">par ami</span></div>
+  <p class="small text-muted" style="margin:6px 0 0">Ton ami reçoit {{ info.friend_reward }} DC. La prime est versée quand il passe son premier examen (jusqu'à {{ info.max }} amis).</p>
+</section>
+<div class="card mb-3"><div class="card-body">
+  <label for="invite-url" class="small text-muted">Ton lien personnel</label>
+  <input id="invite-url" type="text" readonly value="{{ url }}" onclick="this.select()">
+  <div class="actions-col mt-2">
+    <a class="btn" href="https://wa.me/?text={{ share_text|urlencode }}" target="_blank" rel="noopener noreferrer"><i class="fab fa-whatsapp" aria-hidden="true"></i> Envoyer sur WhatsApp</a>
+    <button type="button" class="btn btn-secondary" id="share-native" hidden>Partager autrement</button>
+    <button type="button" class="btn btn-secondary" id="copy-link">Copier le lien</button>
+  </div>
+</div></div>
+<div class="hub-tiles" style="grid-template-columns:repeat(3,1fr)">
+  <div class="stat"><b>{{ info.invited }}</b><small>invité{{ info.invited|pluralize }}</small></div>
+  <div class="stat"><b>{{ info.rewarded }}</b><small>actif{{ info.rewarded|pluralize }}</small></div>
+  <div class="stat"><b>{{ info.earned }}</b><small>DC gagnés</small></div>
+</div>
+{% endblock %}
+{{ share_text|json_script:"share-text" }}
+{{ url|json_script:"share-url" }}
+{% block scripts %}
+<script>
+(function(){
+  var text=JSON.parse(document.getElementById('share-text').textContent), url=JSON.parse(document.getElementById('share-url').textContent);
+  var n=document.getElementById('share-native'), c=document.getElementById('copy-link');
+  if(navigator.share){ n.hidden=false; n.addEventListener('click',function(){ navigator.share({title:'DECEL',text:text,url:url}).catch(function(){}); }); }
+  c.addEventListener('click',function(){
+    var done=function(){ c.textContent='Lien copié ✓'; };
+    if(navigator.clipboard){ navigator.clipboard.writeText(url).then(done,function(){ document.getElementById('invite-url').select(); }); }
+    else { document.getElementById('invite-url').select(); document.execCommand('copy'); done(); }
+  });
+})();
+</script>
+{% endblock %}

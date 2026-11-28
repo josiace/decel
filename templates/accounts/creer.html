@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}Créer — DECEL{% endblock %}
+{% block content %}
+<header class="page-header"><h1>Créer</h1><p class="text-muted">Tout pour publier des cours, TD, résumés, sujets, vidéos et examens.</p></header>
+
+{% if user.can_create_courses %}
+<a class="create-main k-course" href="{% url 'content:add' %}">
+  <span class="tile-icon k-course"><i class="fas fa-plus" aria-hidden="true"></i></span>
+  <span class="grow"><b>Ajouter un contenu</b><span class="meta">Un cours, un TD, un résumé, un ancien sujet ou une vidéo</span></span>
+  <i class="fas fa-chevron-right chev" aria-hidden="true"></i>
+</a>
+{% endif %}
+
+<h2 class="section-title mb-2">Créer en lot</h2>
+<div class="create-grid">
+  {% if user.can_create_courses or user.can_create_exams %}
+  <a href="{% url 'imports:upload' %}" class="create-tile"><span class="tile-icon k-exam"><i class="fas fa-file" aria-hidden="true"></i></span><b>Import CSV</b><small>Examens, cours et TD d'un coup. Plusieurs fichiers possibles.</small></a>
+  {% endif %}
+  {% if user.can_create_courses %}
+  <a href="{% url 'content:bulk' %}" class="create-tile"><span class="tile-icon k-course"><i class="fas fa-layer-group" aria-hidden="true"></i></span><b>PDF en lot</b><small>Plusieurs PDF rattachés aux leçons par nom de fichier.</small></a>
+  <a href="{% url 'content:quick' %}" class="create-tile"><span class="tile-icon k-summary"><i class="fas fa-bolt" aria-hidden="true"></i></span><b>Dépôt rapide</b><small>Dépose des PDF, DECEL devine la matière et le chapitre.</small></a>
+  <a href="{% url 'content:todo' %}" class="create-tile"><span class="tile-icon k-td"><i class="fas fa-edit" aria-hidden="true"></i></span><b>À compléter{% if todo %} <span class="badge">{{ todo }}</span>{% endif %}</b><small>Les leçons qui attendent encore leur PDF.</small></a>
+  {% endif %}
+</div>
+
+<h2 class="section-title mb-2" style="margin-top:1.5rem">Mes publications</h2>
+<div class="list mb-3">
+  {% if user.can_create_courses %}<a href="{% url 'content:mine' %}"><span class="grow">Mes contenus<span class="meta">Cours, TD, résumés, sujets, vidéos</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>{% endif %}
+  {% if user.can_create_exams %}<a href="{% url 'exams:mine' %}"><span class="grow">Mes examens<span class="meta">Créer et publier</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>{% endif %}
+  {% if user.can_create_courses or user.can_create_exams %}<a href="{% url 'insights:contributor' %}"><span class="grow">Mes statistiques<span class="meta">Ventes, participants, questions difficiles</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>{% endif %}
+  {% if user.can_manage_catalog %}<a href="{% url 'catalog:catalogue' %}"><span class="grow">Catalogue<span class="meta">Facultés, classes, matières, pays</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>{% endif %}
+</div>
+{% if guides %}
+<h2 class="section-title mb-2" style="margin-top:1.5rem">Comment faire</h2>
+<div class="help-list mb-3">
+  {% for g in guides %}
+  <details class="help-item">
+    <summary><span class="grow"><b>{{ g.title }}</b>{% if g.summary %}<span class="meta">{{ g.summary }}</span>{% endif %}</span>{% if g.video_url %}<i class="fas fa-play help-vid" aria-label="Avec vidéo"></i>{% endif %}<i class="fas fa-chevron-down chev" aria-hidden="true"></i></summary>
+    <ol>{% for step in g.step_list %}<li>{{ step }}</li>{% endfor %}</ol>
+    {% if g.video_url %}<a class="btn w-100" href="{{ g.video_url }}" target="_blank" rel="noopener noreferrer"><i class="fas fa-play" aria-hidden="true"></i> Voir la vidéo</a>{% endif %}
+  </details>
+  {% endfor %}
+</div>
+{% endif %}
+<style>
+  .help-list{display:flex;flex-direction:column;gap:8px}
+  .help-item{background:var(--surface);border:1px solid var(--border-light);border-radius:16px;padding:0 14px}
+  .help-item summary{display:flex;align-items:center;gap:10px;padding:14px 0;cursor:pointer;list-style:none;min-height:48px}
+  .help-item summary::-webkit-details-marker{display:none}
+  .help-item .grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .help-item .meta{font-size:13px;color:var(--text-secondary)}
+  .help-item .chev{color:var(--text-muted);transition:transform .2s;flex:none}
+  .help-item[open] .chev{transform:rotate(180deg)}
+  .help-vid{color:var(--kc-video)}
+  .help-item ol{list-style:decimal outside;margin:0 0 12px;padding-left:24px;display:flex;flex-direction:column;gap:8px;line-height:1.45}
+  .help-item .btn{margin-bottom:14px;text-align:center}
+  .create-main{display:flex;align-items:center;gap:14px;padding:16px;margin-bottom:1.5rem;border-radius:18px;background:var(--surface);border:1.5px solid var(--border);color:var(--text);text-decoration:none}
+  .create-main b{display:block;font-size:1.05rem}
+  .create-main:hover,.create-tile:hover{border-color:var(--gold)}
+  .create-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(min-width:760px){.create-grid{grid-template-columns:repeat(4,1fr)}}
+  .create-tile{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:18px;background:var(--surface);border:1.5px solid var(--border);color:var(--text);text-decoration:none;min-height:150px}
+  .create-tile small{color:var(--text-muted);line-height:1.35}
+</style>
+{% endblock %}

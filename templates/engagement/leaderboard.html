@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Classement — DECEL{% endblock %}
+{% block content %}
+<header class="page-header"><h1>Classement</h1><p class="text-muted">Seuls ton prénom et l'initiale de ton nom sont visibles.</p></header>
+<div class="actions-col mb-3"><a class="btn {% if period == 'week' %}{% else %}btn-secondary{% endif %}" href="?periode=semaine" {% if period == 'week' %}aria-current="page"{% endif %}>7 derniers jours</a><a class="btn {% if period == 'total' %}{% else %}btn-secondary{% endif %}" href="?periode=total" {% if period == 'total' %}aria-current="page"{% endif %}>Depuis le début</a></div>
+{% if lines %}<div class="list mb-3">{% for rank, name, xp, me in lines %}<span class="list-row" {% if me %}style="font-weight:700"{% endif %}><span class="grow">{{ rank }}. {{ name }}{% if me %} (toi){% endif %}</span><span>{{ xp }} XP</span></span>{% endfor %}</div>
+{% else %}<div class="empty">Personne dans le classement pour l'instant.</div>{% endif %}
+{% if mine and not lines.0.3 %}{% if mine.0 > lines|length %}<p>Ta place : <strong>n°{{ mine.0 }}</strong> avec {{ mine.1 }} XP.</p>{% endif %}{% endif %}
+<form method="post" action="{% url 'engagement:visibility' %}">{% csrf_token %}<input type="hidden" name="next" value="/classement/"><button class="btn btn-secondary w-100" type="submit">{% if visible %}Ne plus apparaître dans le classement{% else %}Apparaître dans le classement{% endif %}</button></form>
+{% endblock %}

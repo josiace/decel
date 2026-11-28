@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block title %}Vérifier le dépôt — DECEL{% endblock %}
+{% block content %}
+<header class="page-header"><h1>Vérifier le dépôt</h1><p class="text-muted">{{ rows|length }} fichier{{ rows|length|pluralize }} · type : <strong>{{ kind_label }}</strong>.{% if unknown %} {{ unknown }} sans matière reconnue : choisis-la dans la liste.{% endif %} Rien n'est créé avant ta confirmation ; tout arrive en brouillon.</p></header>
+<form method="post" class="mb-3">{% csrf_token %}
+<input type="hidden" name="type" value="{{ type }}">
+{% if has_price %}<div class="card mb-3"><div class="card-body"><label for="price" class="form-label">Prix de tous ces contenus (DC) : 0 = gratuit</label>
+<input class="input" type="number" id="price" name="price" value="{{ price }}" min="0" max="{{ max_price }}" inputmode="numeric"></div></div>{% endif %}
+{% for r in rows %}
+<div class="card mb-2"><div class="card-body">
+  <p style="margin:0 0 .5rem"><strong><i class="fas fa-file-pdf" aria-hidden="true"></i> {{ r.p.name }}</strong>
+    {% if r.recognized %}<span class="badge">Matière reconnue</span>{% else %}<span class="badge">À classer</span>{% endif %}</p>
+  {% if r.errors %}<div class="alert alert-danger"><div><ul style="margin:0 0 0 1rem">{% for e in r.errors %}<li>{{ e }}</li>{% endfor %}</ul></div></div>{% endif %}
+  {% if not is_paper %}
+  <label class="small" for="t-{{ r.p.pk }}">Titre</label>
+  <input class="input mb-2" type="text" id="t-{{ r.p.pk }}" name="title_{{ r.p.pk }}" value="{{ r.title }}" maxlength="200">
+  {% else %}<input type="hidden" name="title_{{ r.p.pk }}" value="">{% endif %}
+  <div class="grid-2">
+    <div><label class="small" for="s-{{ r.p.pk }}">Matière</label>
+      <select class="select" id="s-{{ r.p.pk }}" name="subject_{{ r.p.pk }}"><option value="">— À classer —</option>{% for s in subjects %}<option value="{{ s.pk }}" {% if r.subject == s.pk or r.subject|stringformat:'s' == s.pk|stringformat:'s' %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></div>
+    <div><label class="small" for="g-{{ r.p.pk }}">Classe</label>
+      <select class="select" id="g-{{ r.p.pk }}" name="grade_{{ r.p.pk }}"><option value="">Toutes les classes</option>{% for g in grades %}<option value="{{ g.pk }}" {% if r.grade|stringformat:'s' == g.pk|stringformat:'s' %}selected{% endif %}>{{ g }}</option>{% endfor %}</select></div>
+  </div>
+  {% if is_paper %}
+  <div class="grid-2 mt-2">
+    <div><label class="small" for="y-{{ r.p.pk }}">Année universitaire</label>
+      <input class="input" type="text" id="y-{{ r.p.pk }}" name="year_{{ r.p.pk }}" value="{{ r.year }}" placeholder="2023-2024" maxlength="9" inputmode="numeric"></div>
+    <div><label class="small" for="x-{{ r.p.pk }}">Session</label>
+      <select class="select" id="x-{{ r.p.pk }}" name="session_{{ r.p.pk }}"><option value="">— Choisir —</option>{% for v, l in sessions %}<option value="{{ v }}" {% if r.session == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  </div>
+  {% endif %}
+  {% if not is_paper %}
+  <label class="small mt-2" for="ch-{{ r.p.pk }}" style="display:block">Chapitre{% if kind_label == 'Cours' %} (vide = titre du cours){% else %} (vide = chapitre du cours lié){% endif %}</label>
+  <input class="input" type="text" id="ch-{{ r.p.pk }}" name="chapter_{{ r.p.pk }}" value="{{ r.chapter }}" maxlength="100" list="chapters-q" placeholder="Chapitre 3 - Antibiotiques">
+  {% endif %}
+  {% if has_course %}
+  <label class="small mt-2" for="c-{{ r.p.pk }}" style="display:block">{% if course_required %}Cours résumé{% else %}Cours lié (facultatif){% endif %}</label>
+  <select class="select" id="c-{{ r.p.pk }}" name="course_{{ r.p.pk }}"><option value="">{% if course_required %}— Choisir le cours résumé —{% else %}— Aucun cours lié —{% endif %}</option>{% for c in courses %}<option value="{{ c.pk }}" {% if r.course|stringformat:'s' == c.pk|stringformat:'s' %}selected{% endif %}>{{ c.title }}</option>{% endfor %}</select>
+  {% endif %}
+  <label class="mt-2" style="display:flex;gap:.5rem;align-items:center"><input type="checkbox" name="skip_{{ r.p.pk }}" value="1" {% if r.skip %}checked{% endif %}> Ne pas importer ce fichier</label>
+</div></div>
+{% endfor %}
+<datalist id="chapters-q">{% for c in chapter_options %}<option value="{{ c }}">{% endfor %}</datalist>
+<button class="btn btn-lg w-100" type="submit">Créer les brouillons</button>
+</form>
+<form method="post" action="{% url 'content:quick_cancel' batch %}">{% csrf_token %}<button class="btn btn-secondary" type="submit">Annuler ce dépôt</button></form>
+{% endblock %}

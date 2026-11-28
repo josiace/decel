@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% block title %}{{ seo_title }}{% endblock %}
+{% block content %}
+<header class="page-header"><h1>Notifications</h1></header>
+{% if items %}
+<div class="list">{% for n in items %}<a href="{% if n.url %}{{ n.url }}{% else %}{% url 'inbox:notifications' %}{% endif %}"><span class="grow">{% if n.was_unread %}<span class="dot-new" aria-label="Nouveau"></span>{% endif %}{{ n.text }}<span class="meta">{{ n.created_at|date:"d/m/Y H:i" }}</span></span></a>{% endfor %}</div>
+{% else %}<div class="empty"><p>Rien de nouveau.</p></div>{% endif %}
+{% endblock %}

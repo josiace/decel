@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block title %}{{ seo_title }}{% endblock %}
+{% block content %}
+{% include 'content/_crumbs.html' %}
+<header class="page-header"><p class="eyebrow">{{ grade }}</p><h1>{{ subject.icon }} {{ subject.name }}</h1><p class="text-muted">{{ chapter_total }} chapitre{{ chapter_total|pluralize }}</p></header>
+
+{% if chapters %}
+<h2 class="section-title mb-1">Chapitres</h2>
+<p class="small text-muted mb-2">Les étiquettes en couleur sont disponibles. Celles en pointillés manquent encore.</p>
+<div class="list mb-3">
+{% for e in chapters %}
+<a class="chapter-row" href="{{ e.chapter.get_absolute_url }}">
+  {% if e.chapter.number %}<span class="chapter-num">{{ e.chapter.number }}</span>{% else %}<span class="chapter-num"><i class="fas fa-book-open" aria-hidden="true"></i></span>{% endif %}
+  <span class="grow">{{ e.chapter.name }}
+    <span class="chips">
+      <span class="chip k-course{% if not e.lessons %} is-missing{% endif %}">Leçon{% if e.lessons|length > 1 %}s {{ e.lessons|length }}{% endif %}</span>
+      <span class="chip k-summary{% if not e.summaries %} is-missing{% endif %}">Résumé</span>
+      <span class="chip k-td{% if not e.tds %} is-missing{% endif %}">TD</span>
+      <span class="chip k-exam{% if not e.exams %} is-missing{% endif %}">Examen</span>
+      <span class="chip k-video{% if not e.videos %} is-missing{% endif %}">Vidéo</span>
+    </span>
+  </span>
+</a>
+{% endfor %}
+</div>
+{% endif %}
+
+{% if chapters_page.has_other_pages %}
+<nav class="actions-col mb-3" aria-label="Pages des chapitres">
+  {% if chapters_page.has_previous %}<a class="btn btn-secondary" href="?page={{ chapters_page.previous_page_number }}" rel="prev">Chapitres précédents</a>{% endif %}
+  <span class="text-muted" style="text-align:center">Page {{ chapters_page.number }} sur {{ chapters_page.paginator.num_pages }}</span>
+  {% if chapters_page.has_next %}<a class="btn btn-secondary" href="?page={{ chapters_page.next_page_number }}" rel="next">Chapitres suivants</a>{% endif %}
+</nav>
+{% endif %}
+{% if papers %}
+<section class="card mb-3"><div class="card-body"><h2 class="section-title mb-2">Anciens sujets</h2>
+<p class="small text-muted mb-2">Épreuves complètes de la matière, classées par année. Toujours gratuits.</p>
+{% for p in papers %}{% include 'content/_paper_row.html' %}{% endfor %}</div></section>
+{% endif %}
+{% if loose or loose_exams %}
+<h2 class="section-title mb-1">{% if chapters %}Pas encore classés dans un chapitre{% else %}Contenus{% endif %}</h2>
+<div class="list mb-3">
+  {% for c in loose %}<a class="k-{{ c.kind }}" href="{{ c.get_absolute_url }}"><span class="grow">{{ c.title }}<span class="meta">{{ c.get_kind_display }} · {% if c.is_free %}gratuit{% else %}{{ c.price_dc }} DC{% endif %}</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>{% endfor %}
+  {% for e in loose_exams %}<a class="k-exam" href="{{ e.get_absolute_url }}"><span class="grow">{{ e.title }}<span class="meta">Examen</span></span><i class="fas fa-chevron-right chev" aria-hidden="true"></i></a>{% endfor %}
+</div>
+{% endif %}
+{% endblock %}

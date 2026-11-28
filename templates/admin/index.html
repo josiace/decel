@@ -1,0 +1,21 @@
+{% extends "admin/index.html" %}
+{% load decel_admin %}
+{% block content %}
+{% admin_overview as ov %}
+{% with total=ov.pending_contents|add:ov.pending_exams %}
+<section class="hero-todo" aria-label="À traiter">
+  <div><small>À traiter aujourd'hui</small><b>{{ total }} contenu{{ total|pluralize }}</b><p>{{ ov.pending_contents }} cours/TD/résumés, {{ ov.pending_exams }} examens, {{ ov.to_answer }} message{{ ov.to_answer|pluralize }}.</p></div>
+  <a class="go" href="{% url 'admin:content_content_changelist' %}?status__exact=pending">Commencer la relecture</a>
+</section>
+{% endwith %}
+<div class="dash">
+  <a class="dash-card {% if ov.pending_contents %}is-alert{% endif %}" href="{% url 'admin:content_content_changelist' %}?status__exact=pending"><strong>{{ ov.pending_contents }}</strong><span>cours, TD, résumés à valider</span></a>
+  <a class="dash-card {% if ov.pending_exams %}is-alert{% endif %}" href="{% url 'admin:exams_exam_changelist' %}?status__exact=pending"><strong>{{ ov.pending_exams }}</strong><span>examens à valider</span></a>
+  <a class="dash-card {% if ov.to_answer %}is-alert{% endif %}" href="{% url 'admin:inbox_thread_changelist' %}?staff_unread__exact=1"><strong>{{ ov.to_answer }}</strong><span>messages à répondre</span></a>
+  <a class="dash-card k-amber" href="{% url 'admin:inbox_announcement_changelist' %}"><strong>Bandeau</strong><span>annonces pour tous les visiteurs</span></a>
+  <a class="dash-card k-green" href="{% url 'admin:accounts_contributorprofile_changelist' %}"><strong>Confiance</strong><span>choisir les contributeurs « de confiance »</span></a>
+  <a class="dash-card k-violet" href="{% url 'analytics:audience' %}"><strong>Audience</strong><span>visites, recherches, sources</span></a>
+  <a class="dash-card k-teal" href="{% url 'admin:accounts_user_changelist' %}"><strong>{{ ov.users }}</strong><span>utilisateurs</span></a>
+</div>
+{{ block.super }}
+{% endblock %}

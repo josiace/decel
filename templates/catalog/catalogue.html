@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+
+{% block title %}Catalogue : facultés, classes, matières, pays — DECEL{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Fil d'Ariane">
+    <span class="breadcrumb-item"><a href="{% url 'accounts:accueil' %}">Accueil</a></span>
+    <span class="breadcrumb-item active">Catalogue</span>
+</nav>
+
+<header class="page-header">
+    <h1 style="font-size:1.375rem">Catalogue</h1>
+    <p class="text-muted">Ajoute une matière, un pays, une faculté ou une classe qui n'existe pas encore. Ils apparaissent tout de suite dans les formulaires de cours, TD et examens, et pour tous les utilisateurs.</p>
+</header>
+
+{% if next %}<div class="alert alert-info"><a href="{{ next }}"><i class="fas fa-arrow-left" aria-hidden="true"></i> Retour à ce que tu étais en train de faire</a></div>{% endif %}
+
+
+<details class="card mb-3" {% if open_kind == 'subject' or subject_form.errors %}open{% endif %}>
+    <summary class="card-body"><strong>Matières</strong> <span class="text-muted">({{ subjects|length }})</span></summary>
+    <div class="card-body">
+        <form method="post" novalidate>
+            {% csrf_token %}<input type="hidden" name="kind" value="subject"><input type="hidden" name="next" value="{{ next }}">
+            <div class="form-group"><label for="{{ subject_form.name.id_for_label }}">Nom *</label>{{ subject_form.name }}{{ subject_form.name.errors }}</div>
+            <div class="form-group"><label for="{{ subject_form.icon.id_for_label }}">Icône</label>{{ subject_form.icon }}{{ subject_form.icon.errors }}</div>
+            <div class="form-group"><label for="{{ subject_form.description.id_for_label }}">Description</label>{{ subject_form.description }}</div>
+            <button class="btn" type="submit">Ajouter la matière</button>
+        </form>
+        <p class="text-muted mt-3" style="margin-bottom:.25rem">Déjà disponibles :</p>
+        <p>{% for s in subjects %}<span class="badge">{{ s.icon }} {{ s.name }}</span> {% empty %}Aucune pour l'instant.{% endfor %}</p>
+    </div>
+</details>
+
+<details class="card mb-3" {% if open_kind == 'country' or country_form.errors %}open{% endif %}>
+    <summary class="card-body"><strong>Pays</strong> <span class="text-muted">({{ countries|length }})</span></summary>
+    <div class="card-body">
+        <form method="post" novalidate>
+            {% csrf_token %}<input type="hidden" name="kind" value="country"><input type="hidden" name="next" value="{{ next }}">
+            <div class="form-group"><label for="{{ country_form.name.id_for_label }}">Nom *</label>{{ country_form.name }}{{ country_form.name.errors }}</div>
+            <div class="form-group"><label for="{{ country_form.code.id_for_label }}">Code (2 ou 3 lettres) *</label>{{ country_form.code }}{{ country_form.code.errors }}</div>
+            <button class="btn" type="submit">Ajouter le pays</button>
+        </form>
+        <p class="text-muted mt-3" style="margin-bottom:.25rem">Déjà disponibles :</p>
+        <p>{% for c in countries %}<span class="badge">{{ c.name }} ({{ c.code }})</span> {% empty %}Aucun pour l'instant.{% endfor %}</p>
+    </div>
+</details>
+
+<details class="card mb-3" {% if open_kind == 'track' or track_form.errors %}open{% endif %}>
+    <summary class="card-body"><strong>Facultés</strong> <span class="text-muted">({{ tracks|length }})</span></summary>
+    <div class="card-body">
+        <p class="text-muted small">Une faculté regroupe des classes : Médecine, Pharmacie, Lycée… Crée la faculté d'abord, puis ses classes (1re année, 2e année…).</p>
+        <form method="post" novalidate>
+            {% csrf_token %}<input type="hidden" name="kind" value="track"><input type="hidden" name="next" value="{{ next }}">
+            <div class="form-group"><label for="{{ track_form.name.id_for_label }}">Nom *</label>{{ track_form.name }}{{ track_form.name.errors }}</div>
+            <div class="form-group"><label for="{{ track_form.order.id_for_label }}">Ordre d'affichage</label>{{ track_form.order }}{{ track_form.order.errors }}</div>
+            <button class="btn" type="submit">Ajouter la faculté</button>
+        </form>
+        <p class="text-muted mt-3" style="margin-bottom:.25rem">Déjà disponibles :</p>
+        <p>{% for t in tracks %}<span class="badge">{{ t.name }}</span> {% empty %}Aucune pour l'instant.{% endfor %}</p>
+    </div>
+</details>
+
+<details class="card mb-3" {% if open_kind == 'grade' or grade_form.errors %}open{% endif %}>
+    <summary class="card-body"><strong>Classes</strong> <span class="text-muted">({{ grades|length }})</span></summary>
+    <div class="card-body">
+        <form method="post" novalidate>
+            {% csrf_token %}<input type="hidden" name="kind" value="grade"><input type="hidden" name="next" value="{{ next }}">
+            <div class="form-group"><label for="{{ grade_form.track.id_for_label }}">Faculté</label>{{ grade_form.track }}{{ grade_form.track.errors }}<small class="text-muted">La faculté n'est pas dans la liste ? Ajoute-la d'abord dans « Facultés » plus haut.</small></div>
+            <div class="form-group"><label for="{{ grade_form.name.id_for_label }}">Nom *</label>{{ grade_form.name }}{{ grade_form.name.errors }}</div>
+            <div class="form-group"><label for="{{ grade_form.order.id_for_label }}">Ordre d'affichage</label>{{ grade_form.order }}{{ grade_form.order.errors }}</div>
+            {{ grade_form.non_field_errors }}
+            <button class="btn" type="submit">Ajouter la classe</button>
+        </form>
+        <p class="text-muted mt-3" style="margin-bottom:.25rem">Déjà disponibles :</p>
+        <p>{% for g in grades %}<span class="badge">{{ g }}</span> {% empty %}Aucune pour l'instant.{% endfor %}</p>
+    </div>
+</details>
+{% endblock %}

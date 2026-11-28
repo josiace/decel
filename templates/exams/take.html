@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{{ exam.title }} — DECEL{% endblock %}
+{% block content %}
+<div class="qprog-wrap" id="qprog-wrap" hidden><div class="qprog-top"><span id="qprog-label">Question 1 / {{ questions|length }}</span>{% if deadline_iso %}<strong id="timer-top" aria-hidden="true"></strong>{% endif %}</div><div class="qprog" role="progressbar" aria-valuemin="0" aria-valuemax="{{ questions|length }}" aria-valuenow="1"><i id="qprog-bar" style="width:0"></i></div></div>
+<header class="page-header"><h1 style="font-size:1.375rem">{{ exam.title }}</h1>
+<p class="text-muted" style="margin:0"><span id="answered-count">{{ answered }}</span> / {{ questions|length }} répondues · <span id="save-state" role="status" aria-live="polite">Sauvegarde automatique</span>{% if deadline_iso %} · <strong id="timer" data-deadline="{{ deadline_iso }}"></strong>{% endif %}</p></header>
+<form method="post" action="{% url 'exams:submit' attempt.pk %}" id="exam-form" data-autosave="{% url 'exams:autosave' attempt.pk %}">{% csrf_token %}
+{% for q in questions %}
+<fieldset class="card mb-3 question" data-question="{{ q.pk }}"><div class="card-body">
+    <input type="hidden" name="q_present" value="{{ q.pk }}">
+    <legend class="eyebrow">Question {{ forloop.counter }} · {{ q.points }} pt{{ q.points|pluralize }}</legend>
+    <p style="font-weight:600">{{ q.text|linebreaksbr }}</p>
+    {% if q.image %}<img class="qimg" data-zoom src="{% url 'exams:image' q.pk %}" alt="Illustration de la question {{ forloop.counter }}" loading="lazy">{% endif %}
+    <div class="mt-2">{% for letter, c in q.choice_rows %}
+    <label class="opt"><input type="checkbox" name="q{{ q.pk }}" value="{{ c.pk }}" {% if c.pk in q.selected_ids %}checked{% endif %}><b aria-hidden="true">{{ letter }}</b><span>{{ c.text }}</span></label>
+    {% endfor %}</div>
+    <p class="small text-muted mt-2" style="margin-bottom:0">Plusieurs réponses peuvent être justes.</p>
+</div></fieldset>
+{% endfor %}
+<div class="qnav" id="qnav" hidden><button type="button" class="btn btn-secondary" id="qprev">Précédent</button><button type="button" class="btn" id="qnext">Suivant</button></div>
+<button class="btn btn-lg w-100" id="qsubmit" type="submit" onclick="return confirm('Remettre ton examen ? Tu ne pourras plus modifier tes réponses.')">Remettre l'examen</button>
+</form>
+<script src="{% static 'js/exam.js' %}" defer></script>
+{% endblock %}

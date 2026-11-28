@@ -1,0 +1,6 @@
+{% for a in ANNOUNCEMENTS %}
+<div class="announce announce-{{ a.level }}" role="status">
+  <p class="announce-text">{{ a.text }}{% if a.link_url %} <a href="{{ a.link_url }}">{{ a.link_label|default:"En savoir plus" }}</a>{% endif %}</p>
+  {% if a.dismissible %}<form method="post" action="{% url 'inbox:dismiss' a.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button type="submit" class="announce-close" aria-label="Fermer l'annonce"><i class="fas fa-times" aria-hidden="true"></i></button></form>{% endif %}
+</div>
+{% endfor %}
