@@ -15,7 +15,10 @@
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h2>{{ td.title }}</h2>
-                <div>
+                <div class="d-flex align-items-center gap-2">
+                    {% if user.is_authenticated and td.author == user or user.is_staff %}
+                        <a href="{% url 'content_version_history' 'td' td.id %}" class="btn btn-sm btn-outline-secondary">Historique</a>
+                    {% endif %}
                     <span class="badge bg-primary">{{ td.subject.name }}</span>
                     {% if td.country %}
                         <span class="badge bg-info">{{ td.get_country_display }}</span>

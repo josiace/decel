@@ -2,21 +2,26 @@ import logging
 from datetime import timedelta
 
 from django.contrib import messages
+from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import authenticate, login
+from django.contrib.auth.decorators import login_required
 from django.core.mail import EmailMultiAlternatives
-from django.db.models import Count, Sum
+from django.db.models import Count, Q, Sum
 from django.db.models.functions import TruncDate
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
 from django.utils import timezone
+from django.views.decorators.http import require_POST
 
 from analytics.models import UserExamResult, UserSkill
 from analytics.utils import get_device_info, get_ip_info
 from community.models import Discussion
 from gamification.models import UserAchievement, UserBadge
 from learning.models import Course
+from recommendations.services import RecommendationService
 
+from .services import DCService
 from .forms import (
     CountryCreateForm,
     CustomAuthenticationForm,
@@ -110,6 +115,7 @@ def login_view(request):
     return render(request, "accounts/login.html", {"form": form})
 
 
+@login_required
 def referral_page(request):
     user = request.user
 
@@ -142,6 +148,7 @@ def referral_page(request):
     return render(request, "accounts/referral.html", context)
 
 
+@login_required
 def apply_promo_code(request):
     if request.method == "POST":
         code = request.POST.get("code").strip().upper()
@@ -186,6 +193,7 @@ def apply_promo_code(request):
     return redirect("promo_codes")
 
 
+@login_required
 def promo_codes_page(request):
     user_codes = PromoCodeUsage.objects.filter(user=request.user).select_related(
         "promo_code"
@@ -198,6 +206,7 @@ def promo_codes_page(request):
     return render(request, "accounts/promo_codes.html", context)
 
 
+@login_required
 def home_authenticated(request):
     # Get user's current skill levels
     user_skills = UserSkill.objects.filter(user=request.user).select_related("skill")
@@ -221,6 +230,7 @@ def home_authenticated(request):
     return render(request, "accounts/home_authenticated.html", context)
 
 
+@login_required
 def dashboard(request):
     user = request.user
 
@@ -261,6 +271,9 @@ def dashboard(request):
         "achievement"
     )
 
+    # Get personalized recommendations
+    recommendations = RecommendationService.get_active_recommendations(user)
+
     context = {
         "user_skills": user_skills,
         "recent_results": recent_results,
@@ -269,11 +282,13 @@ def dashboard(request):
         "is_premium": is_premium,
         "badges": badges,
         "achievements": achievements,
+        "recommendations": recommendations,
     }
 
     return render(request, "accounts/dashboard.html", context)
 
 
+@login_required
 def wallet(request):
     user = request.user
 
@@ -283,65 +298,42 @@ def wallet(request):
     # Get DC balance
     dc_balance = user.dc_balance
 
+    # Totaux calculés sur l'historique complet, affichage limité aux 100 dernières
+    totals = DCTransaction.objects.filter(user=user).aggregate(
+        total_earned=Sum("amount", filter=Q(amount__gt=0)),
+        total_spent=Sum("amount", filter=Q(amount__lt=0)),
+    )
+
+    today = timezone.localdate()
+    streak_shield_active = bool(
+        user.streak_shield_active_until and user.streak_shield_active_until >= today
+    )
+
     context = {
-        "transactions": transactions,
+        "transactions": transactions[:100],
         "dc_balance": dc_balance,
+        "total_earned": totals["total_earned"] or 0,
+        "total_spent": abs(totals["total_spent"] or 0),
+        "streak_shield_active": streak_shield_active,
     }
 
     return render(request, "accounts/wallet.html", context)
 
 
+@require_POST
 def streak_shield(request):
-    from django.conf import settings
-    
     user = request.user
-    shield_cost = getattr(settings, 'STREAK_SHIELD_COST_DC', 100)
-    shield_duration = getattr(settings, 'STREAK_SHIELD_DURATION_DAYS', 7)
+    success, message = DCService.activate_streak_shield(user)
 
-    # Check if user already has an active streak shield
-    active_shield = (
-        user.streak_shield_active_until
-        and user.streak_shield_active_until > timezone.now()
-    )
+    if success:
+        messages.success(request, message)
+    else:
+        messages.error(request, message)
 
-    if request.method == "POST":
-        if not active_shield:
-            # Check if user has enough DC
-            if user.dc_balance >= shield_cost:
-                # Activate streak shield for configured days
-                user.streak_shield_active_until = timezone.now() + timedelta(days=shield_duration)
-                user.dc_balance -= shield_cost
-                user.save()
-
-                # Create transaction
-                DCTransaction.objects.create(
-                    user=user,
-                    amount=-shield_cost,
-                    transaction_type="streak_shield",
-                    balance_after=user.dc_balance,
-                    description=f"Activation du bouclier de streak ({shield_duration} jours)",
-                )
-
-                messages.success(request, f"Bouclier de streak activé pour {shield_duration} jours!")
-                return redirect("streak_shield")
-            else:
-                messages.error(
-                    request,
-                    f"Vous n'avez pas assez de DC pour activer le bouclier de streak (coût: {shield_cost} DC).",
-                )
-                return redirect("streak_shield")
-        else:
-            messages.error(request, "Vous avez déjà un bouclier de streak actif.")
-            return redirect("streak_shield")
-
-    context = {
-        "active_shield": active_shield,
-        "dc_balance": user.dc_balance,
-    }
-
-    return render(request, "accounts/streak_shield.html", context)
+    return redirect("wallet")
 
 
+@staff_member_required
 def admin_user_detail(request, user_id):
     user = User.objects.get(pk=user_id)
 
@@ -368,6 +360,7 @@ def admin_user_detail(request, user_id):
     return render(request, "accounts/admin_user_detail.html", context)
 
 
+@login_required
 def xp_evolution_api(request):
     user = request.user
 
@@ -389,6 +382,7 @@ def xp_evolution_api(request):
     return JsonResponse(data, safe=False)
 
 
+@login_required
 def level_progress_api(request):
     user = request.user
 
@@ -409,6 +403,7 @@ def level_progress_api(request):
     return JsonResponse(data, safe=False)
 
 
+@login_required
 def country_create(request):
     if request.method == "POST":
         form = CountryCreateForm(request.POST)
@@ -424,6 +419,7 @@ def country_create(request):
     return render(request, "accounts/country_create.html", {"form": form})
 
 
+@login_required
 def grade_level_create(request):
     if request.method == "POST":
         form = GradeLevelCreateForm(request.POST)
@@ -439,6 +435,7 @@ def grade_level_create(request):
     return render(request, "accounts/grade_level_create.html", {"form": form})
 
 
+@staff_member_required
 def visitor_statistics(request):
     from analytics.models import VisitorTracking
 
@@ -474,5 +471,6 @@ def visitor_statistics(request):
     return render(request, "accounts/visitor_statistics.html", context)
 
 
+@login_required
 def profile(request):
     return render(request, "accounts/profile.html")

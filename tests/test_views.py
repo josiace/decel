@@ -2,6 +2,7 @@
 Tests des vues HTTP — codes de statut, redirections, authentification requise.
 Couvre : register, login, dashboard, wallet, streak_shield, payments/packs.
 """
+from django.conf import settings as django_settings
 from django.test import TestCase, Client, override_settings
 from django.urls import reverse
 from accounts.models import User, DCTransaction
@@ -78,7 +79,7 @@ class DashboardViewTest(TestCase):
         response = self.client.get(reverse('dashboard'))
         self.assertIn('user_skills', response.context)
         self.assertIn('recommendations', response.context)
-        self.assertIn('level_progress', response.context)
+        self.assertIn('badges', response.context)
 
 
 @override_settings(SESSION_ENGINE='django.contrib.sessions.backends.db')
@@ -112,17 +113,20 @@ class WalletViewTest(TestCase):
 class StreakShieldViewTest(TestCase):
 
     def setUp(self):
-        self.user = make_user(dc_balance=50)
+        self.user = make_user(dc_balance=500)
         self.client.login(username=self.user.email, password='testpass123')
 
     def test_streak_shield_only_post(self):
         response = self.client.get(reverse('streak_shield'))
         self.assertEqual(response.status_code, 405)
 
-    def test_streak_shield_deducts_10_dc(self):
+    def test_streak_shield_deducts_configured_dc(self):
         self.client.post(reverse('streak_shield'))
         self.user.refresh_from_db()
-        self.assertEqual(self.user.dc_balance, 40)
+        self.assertEqual(
+            self.user.dc_balance,
+            500 - django_settings.STREAK_SHIELD_COST_DC,
+        )
 
     def test_streak_shield_redirects_to_wallet(self):
         response = self.client.post(reverse('streak_shield'))
@@ -143,7 +147,7 @@ class PacksViewTest(TestCase):
         self.user = make_user()
         self.client.login(username=self.user.email, password='testpass123')
         self.pack = DCPack.objects.create(
-            name='Pack Test', dc_amount=100, price_eur='2.00', is_active=True
+            name='Pack Test', dc_amount=100, price_cfa='2000', is_active=True
         )
 
     def test_packs_returns_200(self):
@@ -160,7 +164,7 @@ class PacksViewTest(TestCase):
         self.assertIn(self.pack, response.context['packs'])
 
     def test_inactive_pack_not_shown(self):
-        DCPack.objects.create(name='Inactif', dc_amount=50, price_eur='1.00', is_active=False)
+        DCPack.objects.create(name='Inactif', dc_amount=50, price_cfa='1000', is_active=False)
         response = self.client.get(reverse('payments:packs'))
         pack_ids = [p.id for p in response.context['packs']]
         self.assertNotIn(

@@ -518,6 +518,7 @@ def submit_review(request):
 
 
 @login_required
+@require_POST
 def restore_content_version(request, content_type, content_id, version_number):
     """Restaure une version précédente d'un contenu."""
     if content_type == 'course':

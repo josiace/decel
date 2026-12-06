@@ -233,7 +233,7 @@ class DCService:
 
         if success:
             user.streak_shield_active_until = today + timezone.timedelta(days=shield_duration)
-            user.save()
+            user.save(update_fields=["streak_shield_active_until"])
             return True, "Streak Shield activé avec succès !"
         return False, message
 

@@ -95,3 +95,87 @@ class ExamCorrectionService:
             "net_xp": net_xp,
             "question_results": question_results,
         }
+
+
+def finalize_exam_attempt(user, exam, session, results: dict) -> dict:
+    """
+    Applique les récompenses et mises à jour après la correction d'une tentative :
+    meilleure tentative, XP, DC, récompense contributeur, compétences et recommandations.
+    Utilisé par la vue web et l'API mobile.
+    """
+    from gamification.services import XPService
+    from skills.services import SkillService
+    from recommendations.services import RecommendationService
+
+    previous_sessions = ExamSession.objects.filter(user=user, exam=exam, is_completed=True)
+    best_previous_score = previous_sessions.exclude(id=session.id).order_by('-score').first()
+    should_award_xp = False
+
+    if best_previous_score is None:
+        should_award_xp = True
+        session.is_best_attempt = True
+    elif results['score'] > best_previous_score.score:
+        should_award_xp = True
+        session.is_best_attempt = True
+        best_previous_score.is_best_attempt = False
+        best_previous_score.save()
+    elif results['passed'] and not best_previous_score.passed:
+        should_award_xp = True
+        session.is_best_attempt = True
+
+    session.save()
+
+    xp_service = XPService()
+    if should_award_xp and results['net_xp'] != 0:
+        xp_service.award_xp(
+            user=user,
+            amount=results['net_xp'],
+            reason=f"Examen terminé : {exam.title} (+{results['total_xp_earned']} XP, -{results['total_xp_penalty']} XP) - Meilleure tentative",
+            action_type='exam'
+        )
+        session.xp_earned = results['net_xp']
+        session.save()
+
+    from accounts.services import DCService
+    if results['passed']:
+        dc_transaction = DCService.award_exam_reward(user, exam.id, results['score'])
+        if dc_transaction:
+            session.dc_earned = dc_transaction.amount
+            session.save()
+
+    if exam.created_by and exam.created_by.is_contributor() and not results['passed']:
+        contributor_reward = exam.xp_reward_for_contributor
+        if contributor_reward > 0:
+            xp_service.award_xp(
+                user=exam.created_by,
+                amount=contributor_reward,
+                reason=f"Récompense contributeur : Un utilisateur a raté votre examen '{exam.title}'",
+                action_type='contributor_reward'
+            )
+
+    skill_service = SkillService()
+    skill_service.update_skill_from_exam(
+        user=user,
+        subject=exam.subject,
+        score=results['score'],
+        passed=results['passed']
+    )
+
+    recommendation_service = RecommendationService()
+    if results['passed']:
+        recommendation_service.generate_recommendation(
+            user=user,
+            recommendation_type='advance',
+            context={'subject': exam.subject.name, 'exam_score': results['score']}
+        )
+    else:
+        recommendation_service.generate_recommendation(
+            user=user,
+            recommendation_type='review',
+            context={'subject': exam.subject.name, 'exam_score': results['score']}
+        )
+
+    results['xp_earned'] = session.xp_earned
+    results['dc_earned'] = session.dc_earned
+    results['is_best_attempt'] = session.is_best_attempt
+    return results

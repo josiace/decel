@@ -4,12 +4,14 @@ from rest_framework.response import Response
 from rest_framework.authtoken.models import Token
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 from accounts.models import DCTransaction, Referral, PromoCode
 from accounts.services import DCService
 from payments.models import DCPack, DCPackOrder, RechargeCode
 from payments.services import ManualPaymentService, RechargeCodeService
 from learning.models import Course, TD, ContentPurchase
-from exams.models import Exam, ExamSession
+from exams.models import Exam, ExamSession, Question
+from exams.services import ExamCorrectionService, finalize_exam_attempt
 from .serializers import (
     UserSerializer, UserRegisterSerializer, UserLoginSerializer,
     DCTransactionSerializer, WalletSerializer,
@@ -200,6 +202,105 @@ class ExamViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Exam.objects.filter(is_active=True).order_by('-created_at')
     serializer_class = ExamSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+
+    @action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated])
+    def start(self, request, pk=None):
+        """Démarre une session d'examen et renvoie les questions (sans les réponses)."""
+        exam = self.get_object()
+        user = request.user
+
+        if exam.created_by_id == user.id:
+            return Response(
+                {'error': "Vous ne pouvez pas passer vos propres examens."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        questions = list(
+            exam.questions.prefetch_related('choices').order_by('order')
+        )
+        if not questions:
+            return Response(
+                {'error': "Cet examen ne contient pas de questions disponibles."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        session = ExamSession.objects.create(user=user, exam=exam, is_completed=False)
+        if exam.time_limit:
+            session.time_remaining_seconds = exam.time_limit * 60
+            session.save(update_fields=['time_remaining_seconds'])
+
+        return Response({
+            'session_id': session.id,
+            'exam': ExamSerializer(exam, context={'request': request}).data,
+            'time_remaining_seconds': session.time_remaining_seconds,
+            'questions': [
+                {
+                    'id': question.id,
+                    'text': question.text,
+                    'order': question.order,
+                    'choices': [
+                        {'id': choice.id, 'label': choice.label, 'text': choice.text}
+                        for choice in question.choices.all()
+                    ],
+                }
+                for question in questions
+            ],
+        }, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated])
+    def submit(self, request, pk=None):
+        """Soumet les réponses de la session en cours et renvoie la correction."""
+        exam = self.get_object()
+        user = request.user
+
+        session = ExamSession.objects.filter(
+            user=user, exam=exam, is_completed=False
+        ).order_by('-started_at').first()
+        if session is None:
+            return Response(
+                {'error': "Aucune session en cours pour cet examen. Démarrez l'examen d'abord."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if exam.time_limit and session.time_remaining_seconds is not None:
+            elapsed = (timezone.now() - session.started_at).total_seconds()
+            if elapsed > (exam.time_limit * 60) + 30:
+                session.is_time_expired = True
+                session.save(update_fields=['is_time_expired'])
+                return Response(
+                    {'error': "Le temps de l'examen a expiré."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        answers_data = request.data.get('answers')
+        if not isinstance(answers_data, dict):
+            return Response(
+                {'error': "Format attendu : {'answers': {'<question_id>': [choice_id, ...]}}"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        unanswered = [
+            question.id for question in exam.questions.all()
+            if not answers_data.get(str(question.id))
+        ]
+        if unanswered:
+            return Response(
+                {
+                    'error': "Veuillez répondre à toutes les questions avant de soumettre.",
+                    'unanswered_question_ids': unanswered,
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            results = ExamCorrectionService.submit_exam(session, answers_data)
+        except ValueError as exc:
+            return Response({'error': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        session.refresh_from_db()
+        results = finalize_exam_attempt(user=user, exam=exam, session=session, results=results)
+
+        return Response(results, status=status.HTTP_200_OK)
 
 
 class ExamSessionViewSet(viewsets.ModelViewSet):

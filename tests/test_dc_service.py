@@ -2,7 +2,8 @@
 Tests pour DCService — gestion de la monnaie DC.
 Couvre : add_dc, deduct_dc, daily_bonus, exam_reward, content_purchase, streak_shield.
 """
-from datetime import date
+from datetime import date, timedelta
+from django.conf import settings
 from django.test import TestCase, override_settings
 from accounts.models import User, DCTransaction
 from accounts.services import DCService
@@ -197,24 +198,29 @@ class DCServiceContentPurchaseTest(TestCase):
 class DCServiceStreakShieldTest(TestCase):
 
     def setUp(self):
-        self.user = make_user(dc_balance=50, current_streak=7)
+        self.user = make_user(dc_balance=500, current_streak=7)
 
-    def test_streak_shield_costs_10_dc(self):
+    def test_streak_shield_costs_configured_dc(self):
         DCService.activate_streak_shield(self.user)
         self.user.refresh_from_db()
-        self.assertEqual(self.user.dc_balance, 40)
+        self.assertEqual(self.user.dc_balance, 500 - settings.STREAK_SHIELD_COST_DC)
 
     def test_streak_shield_sets_date(self):
         DCService.activate_streak_shield(self.user)
         self.user.refresh_from_db()
-        self.assertEqual(self.user.streak_shield_active_until, date.today())
+        self.assertEqual(
+            self.user.streak_shield_active_until,
+            date.today() + timedelta(days=settings.STREAK_SHIELD_DURATION_DAYS),
+        )
 
     def test_streak_shield_cannot_activate_twice(self):
         DCService.activate_streak_shield(self.user)
         success, msg = DCService.activate_streak_shield(self.user)
         self.assertFalse(success)
         self.user.refresh_from_db()
-        self.assertEqual(self.user.dc_balance, 40)  # un seul débit
+        self.assertEqual(
+            self.user.dc_balance, 500 - settings.STREAK_SHIELD_COST_DC
+        )  # un seul débit
 
     def test_streak_shield_fails_insufficient_balance(self):
         self.user.dc_balance = 5
