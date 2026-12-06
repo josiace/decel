@@ -151,6 +151,7 @@ class ExamSerializer(serializers.ModelSerializer):
     """Serializer pour les examens."""
     subject_name = serializers.SerializerMethodField()
     question_count = serializers.SerializerMethodField()
+    duration_minutes = serializers.SerializerMethodField()
 
     class Meta:
         model = Exam
@@ -159,6 +160,9 @@ class ExamSerializer(serializers.ModelSerializer):
 
     def get_subject_name(self, obj):
         return obj.subject.name if obj.subject else None
+
+    def get_duration_minutes(self, obj):
+        return obj.time_limit
 
     def get_question_count(self, obj):
         return obj.questions.count()

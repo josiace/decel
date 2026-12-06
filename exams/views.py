@@ -3,7 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.utils import timezone
 import random
 from .models import Exam, ExamSession, Question
-from .services import ExamCorrectionService
+from .services import ExamCorrectionService, finalize_exam_attempt
 from gamification.services import XPService
 from skills.services import SkillService
 from recommendations.services import RecommendationService
@@ -149,95 +149,9 @@ def exam_submit(request, exam_id):
         messages.error(request, str(exc))
         return redirect("exam_take", exam_id=exam_id)
 
-    # Check if this is the best attempt for this exam
-    previous_sessions = ExamSession.objects.filter(user=user, exam=exam, is_completed=True)
-    best_previous_score = previous_sessions.exclude(id=session.id).order_by('-score').first()
-    should_award_xp = False
+    # Meilleure tentative, XP, DC, contributeur, compétences et recommandations.
+    finalize_exam_attempt(user=user, exam=exam, session=session, results=results)
 
-    if best_previous_score is None:
-        # First attempt - always award XP
-        should_award_xp = True
-        session.is_best_attempt = True
-    elif results['score'] > best_previous_score.score:
-        # Better score than previous best - award XP and mark as best
-        should_award_xp = True
-        session.is_best_attempt = True
-        # Unmark previous best attempt
-        best_previous_score.is_best_attempt = False
-        best_previous_score.save()
-    elif results['passed'] and not best_previous_score.passed:
-        # First time passing - award XP
-        should_award_xp = True
-        session.is_best_attempt = True
-
-    session.save()
-
-    # Update XP (per-question system) - only if this is the best attempt
-    xp_service = XPService()
-    if should_award_xp and results['net_xp'] > 0:
-        xp_earned = xp_service.award_xp(
-            user=user,
-            amount=results['net_xp'],
-            reason=f"Examen terminé : {exam.title} (+{results['total_xp_earned']} XP, -{results['total_xp_penalty']} XP) - Meilleure tentative",
-            action_type='exam'
-        )
-        session.xp_earned = results['net_xp']
-        session.save()
-    elif should_award_xp and results['net_xp'] < 0:
-        # Handle negative XP (penalty) only for best attempt
-        xp_service.award_xp(
-            user=user,
-            amount=results['net_xp'],
-            reason=f"Examen terminé : {exam.title} (+{results['total_xp_earned']} XP, -{results['total_xp_penalty']} XP) - Meilleure tentative",
-            action_type='exam'
-        )
-        session.xp_earned = results['net_xp']
-        session.save()
-
-    # Award DC for passing exams (score >= 50%)
-    from accounts.services import DCService
-    if results['passed']:
-        dc_transaction = DCService.award_exam_reward(user, exam.id, results['score'])
-        if dc_transaction:
-            session.dc_earned = dc_transaction.amount
-            session.save()
-
-    # Award XP to contributor if exam was created by a contributor and user failed
-    # (corrigé : ce bloc était imbriqué dans le bloc passed, donc jamais exécuté)
-    if exam.created_by and exam.created_by.is_contributor() and not results['passed']:
-        contributor_reward = exam.xp_reward_for_contributor
-        if contributor_reward > 0:
-            xp_service.award_xp(
-                user=exam.created_by,
-                amount=contributor_reward,
-                reason=f"Récompense contributeur : Un utilisateur a raté votre examen '{exam.title}'",
-                action_type='contributor_reward'
-            )
-    
-    # Update skill for the subject
-    skill_service = SkillService()
-    skill_service.update_skill_from_exam(
-        user=user,
-        subject=exam.subject,
-        score=results['score'],
-        passed=results['passed']
-    )
-    
-    # Generate recommendations based on performance
-    recommendation_service = RecommendationService()
-    if results['passed']:
-        recommendation_service.generate_recommendation(
-            user=user,
-            recommendation_type='advance',
-            context={'subject': exam.subject.name, 'exam_score': results['score']}
-        )
-    else:
-        recommendation_service.generate_recommendation(
-            user=user,
-            recommendation_type='review',
-            context={'subject': exam.subject.name, 'exam_score': results['score']}
-        )
-    
     return redirect('exam_result', session_id=session.id)
 
 

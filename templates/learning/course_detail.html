@@ -21,7 +21,10 @@
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h2>{{ course.title }}</h2>
-                <div>
+                <div class="d-flex align-items-center gap-2">
+                    {% if user.is_authenticated and course.author == user or user.is_staff %}
+                        <a href="{% url 'content_version_history' 'course' course.id %}" class="btn btn-sm btn-outline-secondary">Historique</a>
+                    {% endif %}
                     <span class="badge bg-primary">{{ course.subject.name }}</span>
                     {% if course.country %}
                         <span class="badge bg-info">{{ course.get_country_display }}</span>

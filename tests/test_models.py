@@ -119,7 +119,7 @@ class DCPackModelTest(TestCase):
         self.assertTrue(pack.is_active)
 
     def test_popular_false_by_default(self):
-        pack = DCPack.objects.create(name='Pack Défaut', dc_amount=100, price_eur='2.00')
+        pack = DCPack.objects.create(name='Pack Défaut', dc_amount=100, price_cfa='2000')
         self.assertFalse(pack.is_popular)
 
 
@@ -127,14 +127,14 @@ class DCPackOrderModelTest(TestCase):
 
     def setUp(self):
         self.user = make_user()
-        self.pack = DCPack.objects.create(name='Pack Test', dc_amount=500, price_eur='8.00')
+        self.pack = DCPack.objects.create(name='Pack Test', dc_amount=500, price_cfa='8000')
 
     def test_order_default_status_pending(self):
         order = DCPackOrder.objects.create(
             user=self.user,
             pack=self.pack,
             dc_amount=500,
-            price_paid_eur='8.00',
+            price_paid_cfa='8000',
             stripe_session_id='cs_test_123',
         )
         self.assertEqual(order.status, 'pending')
@@ -148,13 +148,13 @@ class DCPackOrderModelTest(TestCase):
     def test_stripe_session_id_unique(self):
         DCPackOrder.objects.create(
             user=self.user, pack=self.pack, dc_amount=500,
-            price_paid_eur='8.00', stripe_session_id='cs_unique_abc',
+            price_paid_cfa='8000', stripe_session_id='cs_unique_abc',
         )
         from django.db import IntegrityError
         with self.assertRaises(IntegrityError):
             DCPackOrder.objects.create(
                 user=self.user, pack=self.pack, dc_amount=500,
-                price_paid_eur='8.00', stripe_session_id='cs_unique_abc',
+                price_paid_cfa='8000', stripe_session_id='cs_unique_abc',
             )
 
 

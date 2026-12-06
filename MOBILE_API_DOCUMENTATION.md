@@ -541,6 +541,85 @@ Authorization: Token abc123def456...
 }
 ```
 
+### Passer un Examen (mobile)
+
+#### 1. Démarrer un examen
+
+**POST** `/api/exams/{id}/start/`
+
+**En-têtes :**
+```
+Authorization: Token abc123def456...
+```
+
+**Réponse `201 Created` :**
+```json
+{
+  "session_id": 42,
+  "exam": { "id": 1, "title": "Examen de Mathématiques", "duration_minutes": 30, "passing_score": 70, "question_count": 2 },
+  "time_remaining_seconds": 1800,
+  "questions": [
+    {
+      "id": 101,
+      "text": "Combien font 2 + 2 ?",
+      "order": 0,
+      "choices": [
+        { "id": 201, "label": "A", "text": "4" },
+        { "id": 202, "label": "B", "text": "5" }
+      ]
+    }
+  ]
+}
+```
+
+**Erreurs :** `400` examen sans questions, `403` auteur de l'examen, `404` examen inexistant/inactif.
+Les bonnes réponses ne sont jamais envoyées au client.
+
+#### 2. Soumettre les réponses
+
+**POST** `/api/exams/{id}/submit/`
+
+**Corps :**
+```json
+{
+  "answers": {
+    "101": [201],
+    "102": [204, 205]
+  }
+}
+```
+
+**Réponse `200 OK` :**
+```json
+{
+  "session_id": 42,
+  "score": 100,
+  "passed": true,
+  "correct_count": 2,
+  "wrong_count": 0,
+  "total_questions": 2,
+  "total_xp_earned": 20,
+  "total_xp_penalty": 0,
+  "net_xp": 20,
+  "xp_earned": 20,
+  "dc_earned": 0,
+  "is_best_attempt": true,
+  "question_results": [
+    {
+      "question_id": 101,
+      "question_text": "Combien font 2 + 2 ?",
+      "is_correct": true,
+      "correct_choice_ids": [201]
+    }
+  ]
+}
+```
+
+**Erreurs :** `400` session absente / déjà soumise / temps expiré / réponses incomplètes (`unanswered_question_ids` fourni) / choix invalides.
+
+La correction est stricte (QCM exact), le serveur gère la session (pas besoin d'envoyer `session_id`),
+les XP, DC, compétences et recommandations sont mis à jour côté serveur.
+
 ### Sessions d'Examen
 
 **GET** `/api/exam-sessions/`

@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block title %}Historique des versions - {{ content.title }} - DECEL{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">Accueil</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Historique des versions</li>
+        </ol>
+    </nav>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1">{{ content.title }}</h2>
+            <p class="text-muted mb-0">
+                {% if content_type == 'course' %}Cours{% elif content_type == 'td' %}TD{% else %}TD corrigé{% endif %}
+                — {{ versions|length }} version{{ versions|length|pluralize }}
+            </p>
+        </div>
+    </div>
+
+    {% if versions %}
+        <div class="list-group">
+            {% for version in versions %}
+                <div class="list-group-item">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h5 class="mb-1">
+                                <span class="badge bg-primary me-2">v{{ version.version_number }}</span>
+                                {{ version.title }}
+                                {% if version.version_number == versions.first.version_number %}
+                                    <span class="badge bg-success">Actuelle</span>
+                                {% endif %}
+                            </h5>
+                            <p class="mb-1">{{ version.change_summary }}</p>
+                            <small class="text-muted">
+                                Par {{ version.created_by.get_full_name|default:version.created_by.email }}
+                                — {{ version.created_at|date:"d/m/Y H:i" }}
+                                {% if version.content_file %}
+                                    — <a href="{{ version.content_file.url }}" target="_blank">Fichier joint</a>
+                                {% endif %}
+                            </small>
+                        </div>
+                        {% if version.version_number != versions.first.version_number %}
+                            <form method="post" action="{% url 'restore_content_version' content_type content.id version.version_number %}"
+                                  onsubmit="return confirm('Restaurer la version {{ version.version_number }} ? Une nouvelle version sera créée avec ce contenu.');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-primary">
+                                    Restaurer
+                                </button>
+                            </form>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="alert alert-info">
+            Aucune version enregistrée pour ce contenu. Les modifications futures seront historisées automatiquement.
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
