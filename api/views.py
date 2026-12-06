@@ -17,7 +17,8 @@ from .serializers import (
     DCTransactionSerializer, WalletSerializer,
     DCPackSerializer, DCPackOrderSerializer, RechargeCodeSerializer,
     CourseSerializer, TDSerializer, ExamSerializer, ExamSessionSerializer,
-    PromoCodeSerializer, ReferralSerializer
+    PromoCodeSerializer, ReferralSerializer,
+    AdminCourseSerializer, AdminTDSerializer
 )
 from .validators import (
     validate_recharge_code, validate_promo_code, 
@@ -351,3 +352,95 @@ class ReferralViewSet(viewsets.ReadOnlyModelViewSet):
         except Referral.DoesNotExist:
             return Response({'error': 'Code de parrainage introuvable'}, status=status.HTTP_404_NOT_FOUND)
 
+
+
+class AdminViewSet(viewsets.ViewSet):
+    """Vue d'ensemble d'administration (staff uniquement)."""
+    permission_classes = [permissions.IsAdminUser]
+
+    @action(detail=False, methods=['get'])
+    def overview(self, request):
+        from learning.models import Course, TD
+        from exams.models import Exam
+        return Response({
+            'total_users': User.objects.count(),
+            'total_courses': Course.objects.count(),
+            'published_courses': Course.objects.filter(is_published=True).count(),
+            'total_tds': TD.objects.count(),
+            'published_tds': TD.objects.filter(is_published=True).count(),
+            'total_exams': Exam.objects.count(),
+            'active_exams': Exam.objects.filter(is_active=True).count(),
+            'pending_orders': DCPackOrder.objects.filter(status='pending').count(),
+            'completed_orders': DCPackOrder.objects.filter(status='completed').count(),
+        })
+
+
+class AdminContentMixin:
+    """Publication / dépublication d'un contenu (staff uniquement)."""
+    permission_classes = [permissions.IsAdminUser]
+
+    def get_queryset(self):
+        queryset = self.model_class.objects.select_related('subject', 'author')
+        published = self.request.query_params.get('published')
+        if published is not None:
+            queryset = queryset.filter(is_published=published.lower() == 'true')
+        return queryset
+
+    @action(detail=True, methods=['post'])
+    def publish(self, request, pk=None):
+        content = self.get_object()
+        content.is_published = True
+        content.save(update_fields=['is_published'])
+        return Response({'id': content.id, 'is_published': True, 'message': 'Contenu publié.'})
+
+    @action(detail=True, methods=['post'])
+    def unpublish(self, request, pk=None):
+        content = self.get_object()
+        content.is_published = False
+        content.save(update_fields=['is_published'])
+        return Response({'id': content.id, 'is_published': False, 'message': 'Contenu dépublié.'})
+
+
+class AdminCourseViewSet(AdminContentMixin, viewsets.ReadOnlyModelViewSet):
+    """Gestion admin des cours."""
+    model_class = Course
+    serializer_class = AdminCourseSerializer
+
+
+class AdminTDViewSet(AdminContentMixin, viewsets.ReadOnlyModelViewSet):
+    """Gestion admin des TD."""
+    model_class = TD
+    serializer_class = AdminTDSerializer
+
+
+class AdminOrderViewSet(viewsets.ReadOnlyModelViewSet):
+    """Gestion admin des commandes manuelles (validation, rejet)."""
+    serializer_class = DCPackOrderSerializer
+    permission_classes = [permissions.IsAdminUser]
+
+    def get_queryset(self):
+        queryset = DCPackOrder.objects.select_related('user', 'pack')
+        order_status = self.request.query_params.get('status')
+        if order_status:
+            queryset = queryset.filter(status=order_status)
+        return queryset
+
+    @action(detail=True, methods=['post'])
+    def validate(self, request, pk=None):
+        from payments.services import ManualPaymentService
+        order = self.get_object()
+        success, message = ManualPaymentService.validate_manual_payment(order.id)
+        if not success:
+            return Response({'error': message}, status=status.HTTP_400_BAD_REQUEST)
+        order.refresh_from_db()
+        return Response({'id': order.id, 'status': order.status, 'message': message})
+
+    @action(detail=True, methods=['post'])
+    def reject(self, request, pk=None):
+        from payments.services import ManualPaymentService
+        order = self.get_object()
+        success, message = ManualPaymentService.reject_manual_payment(order.id)
+        if not success:
+            return Response({'error': message}, status=status.HTTP_400_BAD_REQUEST)
+        order.refresh_from_db()
+        return Response({'id': order.id, 'status': order.status, 'message': message})
