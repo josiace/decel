@@ -987,3 +987,69 @@ class ApiService {
 ## 📄 Licence
 
 © 2024 DECEL. Tous droits réservés.
+
+---
+
+## 🛠️ Administration (staff uniquement)
+
+Tous les endpoints ci-dessous nécessitent un compte **staff** (`is_staff=true`).
+Le champ `is_staff` est renvoyé par `GET /api/auth/me/` — l'app mobile n'affiche
+l'onglet Administration que pour ces comptes.
+
+### Vue d'ensemble
+
+**GET** `/api/admin/overview/`
+
+```json
+{
+  "total_users": 120,
+  "total_courses": 45,
+  "published_courses": 40,
+  "total_tds": 30,
+  "published_tds": 28,
+  "total_exams": 60,
+  "active_exams": 55,
+  "pending_orders": 3,
+  "completed_orders": 90
+}
+```
+
+### Gestion des contenus
+
+**GET** `/api/admin/courses/?published=false` — liste des cours (filtre optionnel `published=true|false`)
+
+```json
+{
+  "results": [
+    {
+      "id": 12,
+      "title": "Cours à publier",
+      "description": "…",
+      "subject_name": "Mathématiques",
+      "author_name": "John Doe",
+      "dc_price": 10,
+      "is_published": false,
+      "created_at": "2024-01-01T00:00:00Z"
+    }
+  ]
+}
+```
+
+**GET** `/api/admin/tds/?published=false` — même format pour les TD.
+
+**POST** `/api/admin/courses/{id}/publish/` — publier un cours
+**POST** `/api/admin/courses/{id}/unpublish/` — dépublier un cours
+**POST** `/api/admin/tds/{id}/publish/` et `/api/admin/tds/{id}/unpublish/` — idem pour les TD
+
+Réponse : `{ "id": 12, "is_published": true, "message": "Contenu publié." }`
+
+### Gestion des commandes manuelles
+
+**GET** `/api/admin/orders/?status=pending` — commandes en attente (champs
+`transaction_reference`, `user`, `pack`, `dc_amount`, `payment_method` inclus).
+
+**POST** `/api/admin/orders/{id}/validate/` — valide le paiement et crédite les DC (idempotent).
+**POST** `/api/admin/orders/{id}/reject/` — rejette le paiement (commande annulée).
+
+Réponses : `{ "id": 7, "status": "completed", "message": "…" }`
+Erreurs : `400` si l'opération n'est pas permise (déjà traitée, méthode non manuelle…).

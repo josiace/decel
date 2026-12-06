@@ -12,8 +12,8 @@ class UserSerializer(serializers.ModelSerializer):
     """Serializer pour le modèle User."""
     class Meta:
         model = User
-        fields = ['id', 'email', 'first_name', 'last_name', 'dc_balance', 'total_xp', 'level', 'created_at']
-        read_only_fields = ['id', 'dc_balance', 'total_xp', 'level', 'created_at']
+        fields = ['id', 'email', 'first_name', 'last_name', 'dc_balance', 'total_xp', 'level', 'is_staff', 'created_at']
+        read_only_fields = ['id', 'dc_balance', 'total_xp', 'level', 'is_staff', 'created_at']
 
 
 class UserRegisterSerializer(serializers.ModelSerializer):
@@ -79,7 +79,7 @@ class DCPackOrderSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = DCPackOrder
-        fields = ['id', 'user', 'pack', 'dc_amount', 'price_paid_cfa', 'payment_method', 'status', 'created_at', 'completed_at']
+        fields = ['id', 'user', 'pack', 'dc_amount', 'price_paid_cfa', 'payment_method', 'transaction_reference', 'status', 'created_at', 'completed_at']
         read_only_fields = ['id', 'user', 'created_at', 'completed_at']
 
 
@@ -145,6 +145,34 @@ class TDSerializer(serializers.ModelSerializer):
                 td_id=obj.id
             ).exists()
         return False
+
+
+class AdminContentSerializer(serializers.ModelSerializer):
+    """Serializer générique pour la gestion admin des contenus (cours, TD)."""
+    subject_name = serializers.SerializerMethodField()
+    author_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = None
+        fields = ['id', 'title', 'description', 'subject_name', 'author_name', 'dc_price', 'is_published', 'created_at']
+
+    def get_subject_name(self, obj):
+        return obj.subject.name if obj.subject else None
+
+    def get_author_name(self, obj):
+        if obj.author:
+            return f"{obj.author.first_name} {obj.author.last_name}".strip() or obj.author.email
+        return None
+
+
+class AdminCourseSerializer(AdminContentSerializer):
+    class Meta(AdminContentSerializer.Meta):
+        model = Course
+
+
+class AdminTDSerializer(AdminContentSerializer):
+    class Meta(AdminContentSerializer.Meta):
+        model = TD
 
 
 class ExamSerializer(serializers.ModelSerializer):
