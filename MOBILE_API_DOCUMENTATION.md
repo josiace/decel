@@ -990,6 +990,58 @@ class ApiService {
 
 ---
 
+## 👤 Profil, Classement & Révision (app mobile)
+
+**GET** `/api/auth/stats/` — statistiques de profil de l'utilisateur connecté (miroir de la page profil du site).
+
+Réponse :
+```json
+{
+  "total_xp": 340,
+  "level": 4,
+  "dc_balance": 120,
+  "streak_days": 6,
+  "badges_count": 3,
+  "exams_taken": 12,
+  "avg_score": 78
+}
+```
+
+**GET** `/api/leaderboard/` — top 50 XP global + rang de l'utilisateur courant.
+
+Réponse :
+```json
+{
+  "entries": [
+    {"position": 1, "name": "Awa D.", "level": 7, "total_xp": 980, "is_me": false},
+    {"position": 2, "name": "Moussa K.", "level": 4, "total_xp": 340, "is_me": true}
+  ],
+  "my_rank": 2,
+  "my_xp": 340
+}
+```
+
+**GET** `/api/exams/{id}/flashcards/` — questions de l'examen **avec les bonnes réponses**, pour le mode révision (aucune session créée, aucun XP attribué).
+
+Réponse :
+```json
+{
+  "exam_id": 12,
+  "exam_title": "Test QCM",
+  "subject_name": "Mathématiques",
+  "questions": [
+    {
+      "id": 101,
+      "text": "Question 1 ?",
+      "choices": [
+        {"id": 1, "label": "A", "text": "Réponse A", "is_correct": true},
+        {"id": 2, "label": "B", "text": "Réponse B", "is_correct": false}
+      ]
+    }
+  ]
+}
+```
+
 ## 🛠️ Administration (staff uniquement)
 
 Tous les endpoints ci-dessous nécessitent un compte **staff** (`is_staff=true`).

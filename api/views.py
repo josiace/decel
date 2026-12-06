@@ -88,6 +88,60 @@ class AuthViewSet(viewsets.ViewSet):
             return Response(UserSerializer(request.user).data)
         return Response({'error': 'Non authentifié'}, status=status.HTTP_401_UNAUTHORIZED)
 
+    @action(detail=False, methods=['get'])
+    def stats(self, request):
+        """Statistiques de profil de l'utilisateur connecté (miroir de la page profil du site)."""
+        if not request.user.is_authenticated:
+            return Response({'error': 'Non authentifié'}, status=status.HTTP_401_UNAUTHORIZED)
+        user = request.user
+        sessions = ExamSession.objects.filter(user=user, is_completed=True)
+        scored = [
+            session for session in sessions
+            if session.total_questions and session.total_questions > 0
+        ]
+        avg_score = round(
+            sum((session.score / session.total_questions) * 100 for session in scored)
+            / len(scored)
+        ) if scored else 0
+        return Response({
+            'total_xp': user.total_xp,
+            'level': user.level,
+            'dc_balance': user.dc_balance,
+            'streak_days': user.current_streak,
+            'badges_count': user.badges.count(),
+            'exams_taken': sessions.count(),
+            'avg_score': avg_score,
+        })
+
+
+class LeaderboardViewSet(viewsets.ViewSet):
+    """ViewSet pour le classement XP global."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def list(self, request):
+        """Top 50 des utilisateurs par XP total, plus le rang de l'utilisateur courant."""
+        top = list(
+            User.objects.order_by('-total_xp', 'date_joined').values(
+                'id', 'first_name', 'last_name', 'level', 'total_xp'
+            )[:50]
+        )
+        my_rank = User.objects.filter(total_xp__gt=request.user.total_xp).count() + 1
+        entries = []
+        for position, entry in enumerate(top, start=1):
+            last_part = f"{entry['last_name'][:1]}." if entry['last_name'] else ''
+            entries.append({
+                'position': position,
+                'name': f"{entry['first_name']} {last_part}".strip(),
+                'level': entry['level'],
+                'total_xp': entry['total_xp'],
+                'is_me': entry['id'] == request.user.id,
+            })
+        return Response({
+            'entries': entries,
+            'my_rank': my_rank,
+            'my_xp': request.user.total_xp,
+        })
+
 
 class WalletViewSet(viewsets.ViewSet):
     """ViewSet pour le portefeuille DC."""
@@ -203,6 +257,33 @@ class ExamViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Exam.objects.filter(is_active=True).order_by('-created_at')
     serializer_class = ExamSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+
+    @action(detail=True, methods=['get'], permission_classes=[permissions.IsAuthenticated])
+    def flashcards(self, request, pk=None):
+        """Renvoie les questions avec les bonnes réponses, pour le mode révision (sans session)."""
+        exam = self.get_object()
+        questions = exam.questions.prefetch_related('choices').order_by('order')
+        return Response({
+            'exam_id': exam.id,
+            'exam_title': exam.title,
+            'subject_name': exam.subject.name,
+            'questions': [
+                {
+                    'id': question.id,
+                    'text': question.text,
+                    'choices': [
+                        {
+                            'id': choice.id,
+                            'label': choice.label,
+                            'text': choice.text,
+                            'is_correct': choice.is_correct,
+                        }
+                        for choice in question.choices.all()
+                    ],
+                }
+                for question in questions
+            ],
+        })
 
     @action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated])
     def start(self, request, pk=None):

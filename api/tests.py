@@ -276,3 +276,82 @@ class AdminApiTest(TestCase):
         response = self.client.get('/api/auth/me/')
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.data['is_staff'])
+
+
+class ProfileStatsTests(TestCase):
+    """GET /api/auth/stats/ — compteurs de profil (miroir de la page profil du site)."""
+
+    def setUp(self):
+        self.user = make_user(email='stats@test.com')
+        self.client = APIClient()
+        self.token = Token.objects.create(user=self.user)
+        self.client.credentials(HTTP_AUTHORIZATION=f'Token {self.token.key}')
+
+    def test_stats_requires_authentication(self):
+        self.client.credentials()
+        response = self.client.get('/api/auth/stats/')
+        self.assertEqual(response.status_code, 401)
+
+    def test_stats_returns_profile_counters(self):
+        response = self.client.get('/api/auth/stats/')
+        self.assertEqual(response.status_code, 200)
+        for key in ('total_xp', 'level', 'dc_balance', 'streak_days',
+                    'badges_count', 'exams_taken', 'avg_score'):
+            self.assertIn(key, response.data)
+        self.assertEqual(response.data['exams_taken'], 0)
+        self.assertEqual(response.data['total_xp'], self.user.total_xp)
+
+
+class LeaderboardTests(TestCase):
+    """GET /api/leaderboard/ — top 50 XP + rang de l'utilisateur courant."""
+
+    def setUp(self):
+        self.user = make_user(email='lb-me@test.com')
+        self.user.total_xp = 30
+        self.user.save()
+        self.top = make_user(email='lb-top@test.com')
+        self.top.total_xp = 120
+        self.top.save()
+        self.client = APIClient()
+        self.client.credentials(
+            HTTP_AUTHORIZATION=f'Token {Token.objects.create(user=self.user).key}'
+        )
+
+    def test_leaderboard_requires_authentication(self):
+        response = APIClient().get('/api/leaderboard/')
+        self.assertIn(response.status_code, (401, 403))
+
+    def test_leaderboard_orders_by_xp_and_marks_me(self):
+        response = self.client.get('/api/leaderboard/')
+        self.assertEqual(response.status_code, 200)
+        entries = response.data['entries']
+        self.assertEqual(entries[0]['name'], 'Api T.')
+        self.assertFalse(entries[0]['is_me'])
+        me_entry = next(entry for entry in entries if entry['is_me'])
+        self.assertEqual(me_entry['total_xp'], 30)
+        self.assertEqual(response.data['my_rank'], 2)
+
+
+class FlashcardsTests(TestCase):
+    """GET /api/exams/{id}/flashcards/ — questions avec réponses, sans session."""
+
+    def setUp(self):
+        self.exam, _ = make_exam_with_questions()
+        self.user = make_user(email='fc@test.com')
+        self.client = APIClient()
+        self.client.credentials(
+            HTTP_AUTHORIZATION=f'Token {Token.objects.create(user=self.user).key}'
+        )
+
+    def test_flashcards_reveal_correct_answers(self):
+        response = self.client.get(f'/api/exams/{self.exam.id}/flashcards/')
+        self.assertEqual(response.status_code, 200)
+        questions = response.data['questions']
+        self.assertEqual(len(questions), 2)
+        for question in questions:
+            correct = [c for c in question['choices'] if c['is_correct']]
+            self.assertEqual(len(correct), 1)
+
+    def test_flashcards_requires_authentication(self):
+        response = APIClient().get(f'/api/exams/{self.exam.id}/flashcards/')
+        self.assertIn(response.status_code, (401, 403))
