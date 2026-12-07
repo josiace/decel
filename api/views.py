@@ -258,9 +258,14 @@ class ExamViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = ExamSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
-    @action(detail=True, methods=['get'], permission_classes=[permissions.IsAuthenticated])
+    @action(detail=True, methods=['get'], permission_classes=[permissions.AllowAny])
     def flashcards(self, request, pk=None):
         """Renvoie les questions avec les bonnes réponses, pour le mode révision (sans session)."""
+        if not request.user.is_authenticated:
+            return Response(
+                {'error': 'Non authentifié'},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
         exam = self.get_object()
         questions = exam.questions.prefetch_related('choices').order_by('order')
         return Response({
