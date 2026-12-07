@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     'insights',
     'promo',
     'inbox',
+    'api',
 ]
 
 MIDDLEWARE = [
