@@ -24,6 +24,7 @@ urlpatterns = [
     path('', include('promo.urls')),
     path('', include('inbox.urls')),
     path('', include('analytics.urls')),
+    path('api/', include('api.urls')),
     path('sitemap.xml', cache_page(3600)(sitemap), {'sitemaps': SITEMAPS}, name='sitemap'),
 ]
 if settings.DEBUG:
