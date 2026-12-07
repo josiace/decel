@@ -354,4 +354,5 @@ class FlashcardsTests(TestCase):
 
     def test_flashcards_requires_authentication(self):
         response = APIClient().get(f'/api/exams/{self.exam.id}/flashcards/')
-        self.assertIn(response.status_code, (401, 403))
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.data['error'], 'Non authentifié')
