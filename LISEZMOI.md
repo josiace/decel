@@ -366,3 +366,24 @@ Plus aucune couleur n'est refusée. **Abonnés** : n'importe quelle couleur d'ac
 - static/css/admin-decel.css refait : fond bleu nuit, cartes pleines, une couleur par type, boutons 44 px, mobile.
 - templates/admin/index.html : carte « À traiter aujourd'hui » + tuiles colorées, rubriques en grille.
 - Aucune migration. Pensez à `collectstatic` au déploiement.
+
+## API mobile (JSON)
+
+Nouvelle application `api` : endpoints JSON sous `/api/` pour une application mobile, construits sur les services existants (examens, contenu, portefeuille, engagement). Aucune nouvelle dépendance : JSON pur Django, comme le reste du projet.
+
+- **Connexion** : `POST /api/auth/connexion/` (e-mail + mot de passe) renvoie un jeton ; seul son hachage SHA-256 est stocké (`api/models.py`). `POST /api/auth/deconnexion/` révoque le jeton utilisé (un par appareil). `GET /api/auth/me/` : profil, progression, solde.
+- **Lecture** (GET) : session web (PWA) ou en-tête `Authorization: Token <jeton>`. **Écriture** (POST) : jeton uniquement, jamais le cookie de session — aucune surface CSRF.
+- **Catalogue et contenus** : `GET /api/catalogue/`, `GET /api/contenus/` (recherche, matière, type, gratuit, pagination), `GET /api/contenus/<id>/` (droits vérifiés par `content.services.can_access`, fichier servi par l'URL privée existante).
+- **Examens** : `GET /api/examens/` et `/<id>/` (les bonnes réponses ne partent jamais), `POST /api/examens/<id>/demarrer/` (démarre ou reprend), `POST .../reponses/` (même contrat que l'autosave web), `POST .../remettre/` (notation, XP, badges et récompense via les services existants ; rejouable sans risque).
+- **Progrès et portefeuille** : `GET /api/progres/` (XP, niveau, série, badges), `GET /api/classement/?periode=semaine|total`, `GET /api/portefeuille/` (solde + 20 dernières lignes du registre).
+- **Erreurs** : JSON `{"erreur": "..."}` avec 401 (non authentifié), 403 (droits), 404, 409 (conflit métier : tentative terminée, temps écoulé…).
+- **Tests** : 30 tests dédiés dans `api/tests.py` (505 au total, verts).
+
+## API hors ligne (révision sans connexion, synchronisation)
+
+Trois endpoints supplémentaires sous `/api/hors-ligne/`, pour réviser sans connexion puis rejouer les actions :
+
+- **`GET /api/hors-ligne/paquet/`** : paquet à mettre en cache (filtre `?matiere=`, `?limite=`). Contenus accessibles avec leur texte et leur fichier (ceux payants non achetés n'embarquent que le résumé), et sujets d'examens sans les bonnes réponses.
+- **`GET /api/hors-ligne/etat/`** : reprise après coupure — tentatives en cours avec les réponses déjà sauvegardées côté serveur, contenus terminés.
+- **`POST /api/hors-ligne/synchroniser/`** (jeton) : rejoue les actions accumulées hors ligne — réponses et remise d'examens, « j'ai terminé » de contenus. Chaque entrée renvoie son propre statut ; **idempotent** : tout passe par les services existants (sauvegarde de réponse, remise rejouable, complétion `get_or_create`), donc rejouer une synchronisation ne paie pas deux fois d'XP ni de DC. La « limite connue » de la phase 4 est levée : la remise peut se faire hors ligne et être rejouée à la reconnexion.
+- **Tests** : 13 tests dédiés dans `api/test_offline.py` (518 au total, verts).
