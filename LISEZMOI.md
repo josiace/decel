@@ -378,3 +378,12 @@ Nouvelle application `api` : endpoints JSON sous `/api/` pour une application mo
 - **Progrès et portefeuille** : `GET /api/progres/` (XP, niveau, série, badges), `GET /api/classement/?periode=semaine|total`, `GET /api/portefeuille/` (solde + 20 dernières lignes du registre).
 - **Erreurs** : JSON `{"erreur": "..."}` avec 401 (non authentifié), 403 (droits), 404, 409 (conflit métier : tentative terminée, temps écoulé…).
 - **Tests** : 30 tests dédiés dans `api/tests.py` (505 au total, verts).
+
+## API hors ligne (révision sans connexion, synchronisation)
+
+Trois endpoints supplémentaires sous `/api/hors-ligne/`, pour réviser sans connexion puis rejouer les actions :
+
+- **`GET /api/hors-ligne/paquet/`** : paquet à mettre en cache (filtre `?matiere=`, `?limite=`). Contenus accessibles avec leur texte et leur fichier (ceux payants non achetés n'embarquent que le résumé), et sujets d'examens sans les bonnes réponses.
+- **`GET /api/hors-ligne/etat/`** : reprise après coupure — tentatives en cours avec les réponses déjà sauvegardées côté serveur, contenus terminés.
+- **`POST /api/hors-ligne/synchroniser/`** (jeton) : rejoue les actions accumulées hors ligne — réponses et remise d'examens, « j'ai terminé » de contenus. Chaque entrée renvoie son propre statut ; **idempotent** : tout passe par les services existants (sauvegarde de réponse, remise rejouable, complétion `get_or_create`), donc rejouer une synchronisation ne paie pas deux fois d'XP ni de DC. La « limite connue » de la phase 4 est levée : la remise peut se faire hors ligne et être rejouée à la reconnexion.
+- **Tests** : 13 tests dédiés dans `api/test_offline.py` (518 au total, verts).

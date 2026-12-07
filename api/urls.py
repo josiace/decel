@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import offline, views
 
 app_name = 'api'
 
@@ -19,4 +19,7 @@ urlpatterns = [
     path('progres/', views.progres, name='progres'),
     path('classement/', views.classement, name='classement'),
     path('portefeuille/', views.portefeuille, name='portefeuille'),
+    path('hors-ligne/etat/', offline.hors_ligne_etat, name='hors_ligne_etat'),
+    path('hors-ligne/paquet/', offline.hors_ligne_paquet, name='hors_ligne_paquet'),
+    path('hors-ligne/synchroniser/', offline.hors_ligne_synchroniser, name='hors_ligne_synchroniser'),
 ]
